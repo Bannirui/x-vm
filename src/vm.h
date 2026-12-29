@@ -11,13 +11,14 @@
 #define VM_EXECUTION_LIMIT 64
 
 typedef struct {
-    // 存放指令
+    // 操作数栈
     Word stack[VM_STACK_CAPACITY];
     Word stack_size;
 
+    // 指令数组
     Inst program[VM_PROGRAM_CAPACITY];
     Word program_size;
-    // 指令地址 也就是栈中的数组脚标
+    // 指令地址 也就是指令数组脚标
     Word ip;
 
     // 标识挂起状态

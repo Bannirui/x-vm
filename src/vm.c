@@ -1,19 +1,20 @@
 #include "vm.h"
 
 #include <assert.h>
+#include <stdio.h>
 #include <string.h>
 
 // 指令handler
 typedef Err (*Inst_Handler)(VM*, Inst);
 
 // 前置声明每条指令的handler
-#define X(id, name, has_op) static Err exec_##id(VM* vm, Inst inst);
+#define X(id, name) static Err exec_##id(VM* vm, Inst inst);
 INST_TYPES(X)
 #undef X
 
 // 指令分发数组
 static const Inst_Handler handlers[INST_COUNT] = {
-#define X(id, name, has_op) [id] = exec_##id,
+#define X(id, name) [id] = exec_##id,
     INST_TYPES(X)
 #undef X
 };
@@ -29,6 +30,7 @@ Err vm_execute_inst(VM* vm) {
     return handlers[inst.type](vm, inst);
 }
 
+/// @brief 操作数入栈
 static Err exec_INST_PUSH(VM* vm, Inst inst) {
     if (vm->stack_size >= VM_STACK_CAPACITY) {
         return ERR_STACK_OVERFLOW;
@@ -38,6 +40,7 @@ static Err exec_INST_PUSH(VM* vm, Inst inst) {
     return ERR_OK;
 }
 
+/// @brief 两个操作数求和
 static Err exec_INST_PLUS(VM* vm, Inst inst) {
     (void)inst;
     if (vm->stack_size < 2) {
@@ -49,6 +52,7 @@ static Err exec_INST_PLUS(VM* vm, Inst inst) {
     return ERR_OK;
 }
 
+/// @brief 两个操作数求差
 static Err exec_INST_MINUS(VM* vm, Inst inst) {
     (void)inst;
     if (vm->stack_size < 2) {
@@ -60,6 +64,7 @@ static Err exec_INST_MINUS(VM* vm, Inst inst) {
     return ERR_OK;
 }
 
+/// @brief 两个操作数相乘
 static Err exec_INST_MULT(VM* vm, Inst inst) {
     (void)inst;
     if (vm->stack_size < 2) {
@@ -71,6 +76,7 @@ static Err exec_INST_MULT(VM* vm, Inst inst) {
     return ERR_OK;
 }
 
+/// @brief 两个操作数相除
 static Err exec_INST_DIV(VM* vm, Inst inst) {
     (void)inst;
     if (vm->stack_size < 2) {
@@ -86,13 +92,76 @@ static Err exec_INST_DIV(VM* vm, Inst inst) {
 }
 
 static Err exec_INST_JMP(VM* vm, Inst inst) {
+    // 跳到指令数组中哪个指令
     vm->ip = inst.operand;
     return ERR_OK;
 }
 
+/// @brief cmp的结果缓存在了操作数栈 看栈顶的真假值决定下一条指定地址
+static Err exec_INST_JMP_IF(VM* vm, Inst inst) {
+    if (vm->stack_size < 1) {
+        return ERR_STACK_UNDERFLOW;
+    }
+    if (vm->stack[vm->stack_size - 1]) {
+        // 操作数栈顶真 进行跳转
+        vm->stack_size -= 1;
+        vm->ip = inst.operand;
+    } else {
+        // 不跳转 顺序执行
+        vm->ip += 1;
+    }
+    return ERR_OK;
+}
+
+/// @brief 比较操作数栈顶两个元素 比较结果放到栈上
+static Err exec_INST_EQ(VM* vm, Inst inst) {
+    (void)inst;
+    if (vm->stack_size < 2) {
+        return ERR_STACK_UNDERFLOW;
+    }
+    vm->stack[vm->stack_size - 2] = vm->stack[vm->stack_size - 1] == vm->stack[vm->stack_size - 2];
+    vm->stack_size -= 1;
+    vm->ip++;
+    return ERR_OK;
+}
+
+/// @brief 停机
 static Err exec_INST_HALT(VM* vm, Inst inst) {
     (void)inst;
     vm->halt = 1;
+    return ERR_OK;
+}
+
+static Err exec_INST_PRINT_DEBUG(VM* vm, Inst inst) {
+    (void)inst;
+    if (vm->stack_size < 1) {
+        return ERR_STACK_UNDERFLOW;
+    }
+    printf("%ld\n", vm->stack[vm->stack_size - 1]);
+    vm->stack_size -= 1;
+    vm->ip += 1;
+    return ERR_OK;
+}
+
+/// @brief 复制操作数栈里面指定位置的元素到栈顶
+/// @param inst 距离栈顶多远的元素复制到栈顶
+/// 栈底 [a b c d e f]
+/// 现在栈顶是在f 指定复制距离=1 就是把e复制
+/// [a b c d e f e]
+static Err exec_INST_DUP(VM* vm, Inst inst) {
+    if (vm->stack_size >= VM_STACK_CAPACITY) {
+        return ERR_STACK_OVERFLOW;
+    }
+    if (vm->stack_size - inst.operand <= 0) {
+        return ERR_STACK_UNDERFLOW;
+    }
+    if (inst.operand < 0) {
+        return ERR_ILLEGAL_OPERAND;
+    }
+    // 元素复制到栈顶
+    vm->stack[vm->stack_size] = vm->stack[vm->stack_size - 1 - inst.operand];
+    vm->stack_size++;
+    vm->ip++;
     return ERR_OK;
 }
 
