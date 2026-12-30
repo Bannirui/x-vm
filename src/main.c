@@ -2,6 +2,7 @@
 
 #include <stdlib.h>
 
+// 数组有多少个元素
 #define ARRAY_SIZE(arr) (sizeof(arr) / sizeof((arr)[0]))
 
 VM vm = {0};
@@ -16,7 +17,11 @@ Inst program[] = {
 };
 
 int main(void) {
-    vm_load_program_from_memory(&vm, program, ARRAY_SIZE(program));
+    vm_save_program_to_file("fib.vm", program, ARRAY_SIZE(program));
+
+    // vm_load_program_from_memory(&vm, program, ARRAY_SIZE(program));
+    vm_load_program_from_file(&vm, "./fib.vm");
+
     for (int i = 0; i < VM_EXECUTION_LIMIT && !vm.halt; ++i) {
         Err err = vm_execute_inst(&vm);
         vm_dump_stack(stdout, &vm);
