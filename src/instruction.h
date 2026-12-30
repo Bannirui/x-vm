@@ -7,6 +7,7 @@ typedef int64_t Word;
 // 列表宏
 // X表示宏 对每条指令做什么
 #define INST_TYPES(X)                  \
+    X(INST_NOP, "NOP")                 \
     X(INST_PUSH, "PUSH")               \
     X(INST_PLUS, "PLUS")               \
     X(INST_MINUS, "MINUS")             \

@@ -2,11 +2,13 @@
 
 #include "err.h"
 #include "instruction.h"
+#include "string_view.h"
 
 #include <stddef.h>
 #include <stdio.h>
 
 #define VM_STACK_CAPACITY 1024
+// vm接收的指令条数上限
 #define VM_PROGRAM_CAPACITY 1024
 #define VM_EXECUTION_LIMIT 64
 
@@ -37,3 +39,4 @@ void vm_load_program_from_file(VM* vm, const char* file_path);
 /// @param program vm指令数组
 /// @param program_size vm指令数组多少个指令
 void vm_save_program_to_file(const char* file_path, Inst* program, size_t program_size);
+size_t vm_translate_asm(String_View source, Inst* program, size_t program_capacity);

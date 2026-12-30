@@ -70,6 +70,38 @@ void vm_save_program_to_file(const char* file_path, Inst* program, size_t progra
     fclose(f);
 }
 
+/// @param line 一行汇编代码字符串
+/// @return 虚拟机指令
+Inst vm_translate_line(String_View line) {
+    line = sv_trim_left(line);
+    String_View inst_name = sv_chop_by_delim(&line, ' ');
+    if (sv_eq(inst_name, cstr_as_string_view("push"))) {
+        line = sv_trim_left(line);
+        int operand = sv_to_int(sv_trim_right(line));
+        return (Inst){.type = INST_PUSH, .operand = operand};
+    } else {
+        fprintf(stderr, "ERROR: unknown instruction `%.*s`\n", (int)inst_name.count, inst_name.data);
+        exit(1);
+    }
+    return (Inst){0};
+}
+
+/// @brief 
+/// @param source 源码字符串
+/// @param program 指令数组
+/// @param program_capacity 虚拟机能接收的指令条数上限
+/// @return 多少条指令
+size_t vm_translate_asm(String_View source, Inst* program, size_t program_capacity) {
+    size_t program_size = 0;
+    while (source.count > 0) {
+        assert(program_size < program_capacity);
+        String_View line = sv_chop_by_delim(&source, '\n');
+        // printf("#%.*s#\n", (int) line.count, line.data);
+        program[program_size++] = vm_translate_line(line);
+    }
+    return program_size;
+}
+
 // 指令handler
 typedef Err (*Inst_Handler)(VM*, Inst);
 
@@ -94,6 +126,12 @@ Err vm_execute_inst(VM* vm) {
         return ERR_ILLEGAL_INST;
     }
     return handlers[inst.type](vm, inst);
+}
+
+static Err exec_INST_NOP(VM* vm, Inst inst) {
+    (void)inst;
+    vm->ip++;
+    return ERR_OK;
 }
 
 /// @brief 操作数入栈
