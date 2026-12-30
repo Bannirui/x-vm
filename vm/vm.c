@@ -74,16 +74,32 @@ void vm_save_program_to_file(const char* file_path, Inst* program, size_t progra
 /// @return 虚拟机指令
 Inst vm_translate_line(String_View line) {
     line = sv_trim_left(line);
+    // 指令名
     String_View inst_name = sv_chop_by_delim(&line, ' ');
-    if (sv_eq(inst_name, cstr_as_string_view("push"))) {
-        line = sv_trim_left(line);
-        int operand = sv_to_int(sv_trim_right(line));
-        return (Inst){.type = INST_PUSH, .operand = operand};
-    } else {
+    // 根据指令名找到对应枚举
+    Inst_Type type = INST_COUNT;
+    for (int i = 0; i < INST_COUNT; ++i) {
+        if (sv_eq_ignore_case(inst_name, cstr_as_string_view(inst_type_as_cstr(i)))) {
+            type = (Inst_Type)i;
+            break;
+        }
+    }
+    if (type == INST_COUNT) {
         fprintf(stderr, "ERROR: unknown instruction `%.*s`\n", (int)inst_name.count, inst_name.data);
         exit(1);
     }
-    return (Inst){0};
+
+    Inst inst = {.type = type, .operand = 0};
+    if (inst_type_has_operand(type)) {
+        // 指令需要操作数
+        line = sv_trim(line);
+        if (line.count == 0) {
+            fprintf(stderr, "ERROR: instruction `%s` requires an operand\n", inst_type_as_cstr(type));
+            exit(1);
+        }
+        inst.operand = sv_to_int(line);
+    }
+    return inst;
 }
 
 /// @brief 
@@ -96,7 +112,6 @@ size_t vm_translate_asm(String_View source, Inst* program, size_t program_capaci
     while (source.count > 0) {
         assert(program_size < program_capacity);
         String_View line = sv_chop_by_delim(&source, '\n');
-        // printf("#%.*s#\n", (int) line.count, line.data);
         program[program_size++] = vm_translate_line(line);
     }
     return program_size;
@@ -106,13 +121,13 @@ size_t vm_translate_asm(String_View source, Inst* program, size_t program_capaci
 typedef Err (*Inst_Handler)(VM*, Inst);
 
 // 前置声明每条指令的handler
-#define X(id, name) static Err exec_##id(VM* vm, Inst inst);
+#define X(id, name, has_operand) static Err exec_##id(VM* vm, Inst inst);
 INST_TYPES(X)
 #undef X
 
 // 指令分发数组
 static const Inst_Handler handlers[INST_COUNT] = {
-#define X(id, name) [id] = exec_##id,
+#define X(id, name, has_operand) [id] = exec_##id,
     INST_TYPES(X)
 #undef X
 };

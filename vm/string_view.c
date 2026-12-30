@@ -63,6 +63,18 @@ int sv_eq(String_View a, String_View b) {
     }
 }
 
+int sv_eq_ignore_case(String_View a, String_View b) {
+    if (a.count != b.count) {
+        return 0;
+    }
+    for (size_t i = 0; i < a.count; ++i) {
+        if (tolower((unsigned char)a.data[i]) != tolower((unsigned char)b.data[i])) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
 int sv_to_int(String_View sv) {
     int ret = 0;
     for (size_t i = 0; i < sv.count && isdigit(sv.data[i]); ++i) {

@@ -1,0 +1,39 @@
+#pragma once
+
+#include <stdint.h>
+
+typedef int64_t Word;
+
+// 列表宏
+// X表示宏 对每条指令做什么
+// 指令代码(从0开始) 指令序列化(实际不分大小写) 指令需不需要操作数
+#define INST_TYPES(X)                       \
+    X(INST_NOP, "NOP", 0)                   \
+    X(INST_PUSH, "PUSH", 1)                 \
+    X(INST_PLUS, "PLUS", 0)                 \
+    X(INST_MINUS, "MINUS", 0)               \
+    X(INST_MULT, "MULT", 0)                 \
+    X(INST_DIV, "DIV", 0)                   \
+    X(INST_JMP, "JMP", 1)                   \
+    X(INST_JMP_IF, "JMP_IF", 1)             \
+    X(INST_EQ, "EQ", 0)                     \
+    X(INST_HALT, "HALT", 0)                 \
+    X(INST_PRINT_DEBUG, "PRINT_DEBUG", 0)   \
+    X(INST_DUP, "DUP", 1)
+
+// 指令枚举
+typedef enum {
+#define X(id, name, has_operand) id,
+    INST_TYPES(X)
+#undef X
+    // 最后插入一个守卫 它的编码代表了实际有多少条指令
+    INST_COUNT
+} Inst_Type;
+
+typedef struct {
+    Inst_Type type;
+    Word operand;
+} Inst;
+
+const char* inst_type_as_cstr(Inst_Type type);
+int inst_type_has_operand(Inst_Type type);
