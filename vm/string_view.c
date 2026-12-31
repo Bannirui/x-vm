@@ -124,3 +124,15 @@ read_fatal: {
     exit(1);
 }
 }
+
+int sv_is_decimal(String_View sv) {
+    if (sv.count == 0) {
+        return 0;
+    }
+    for (size_t i = 0; i < sv.count; ++i) {
+        if (!isdigit((unsigned char)sv.data[i])) {
+            return 0;
+        }
+    }
+    return 1;
+}

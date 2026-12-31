@@ -43,4 +43,4 @@ void vm_load_program_from_file(VM* vm, const char* file_path);
 
 /// @param file_path 写到什么文件
 void vm_save_program_to_file(const VM* vm, const char* file_path);
-size_t vm_translate_asm(String_View source, Inst* program, size_t program_capacity);
+void vm_translate_asm(VM* vm, String_View source);

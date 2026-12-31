@@ -19,3 +19,7 @@ int sv_to_int(String_View sv);
 /// @brief 读取文件
 /// @param file_path 文件路径
 String_View sv_slurp_file(const char* file_path);
+
+/// @param sv 判断字符串是不是纯数字
+/// @return 1-表示纯数字
+int sv_is_decimal(String_View sv);
