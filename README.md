@@ -3,9 +3,15 @@ VM
 
 ## QUICK START
 
-```console
+```sh
 cmake -B build -S .
 cmake --build build
+
+# asm->机器码二进制
+./build/app/vmc ./examples/fib.asm
+
+# 打印二进制机器码
+./build/app/deasm ./examples/fib.vm
 
 # 加载vm机器码执行
 ./build/app/vme ./examples/fib.vm
