@@ -1,4 +1,4 @@
-/// An interpreter for vm, load vm instruction and execute
+/// An emulator for vm, load vm instruction and execute
 
 #include "vm.h"
 

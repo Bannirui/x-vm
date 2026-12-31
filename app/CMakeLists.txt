@@ -2,9 +2,9 @@ add_executable(vmc vmc.c)
 target_link_libraries(vmc PRIVATE vmlib)
 target_compile_options(vmc PRIVATE -Wall -Wextra -Wswitch-enum -g)
 
-add_executable(vmi vmi.c)
-target_link_libraries(vmi PRIVATE vmlib)
-target_compile_options(vmi PRIVATE -Wall -Wextra -Wswitch-enum -g)
+add_executable(vme vme.c)
+target_link_libraries(vme PRIVATE vmlib)
+target_compile_options(vme PRIVATE -Wall -Wextra -Wswitch-enum -g)
 
 # examples目录下asm代码编译成vm机器码
 file(GLOB EXAMPLE_ASM_FILES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/examples/*.asm")
