@@ -2,6 +2,10 @@ add_executable(vmc vmc.c)
 target_link_libraries(vmc PRIVATE vmlib)
 target_compile_options(vmc PRIVATE -Wall -Wextra -Wswitch-enum -g)
 
+add_executable(deasm deasm.c)
+target_link_libraries(deasm PRIVATE vmlib)
+target_compile_options(deasm PRIVATE -Wall -Wextra -Wswitch-enum -g)
+
 add_executable(vme vme.c)
 target_link_libraries(vme PRIVATE vmlib)
 target_compile_options(vme PRIVATE -Wall -Wextra -Wswitch-enum -g)
