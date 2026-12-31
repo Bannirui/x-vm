@@ -1,3 +1,4 @@
+# 斐波那契数
     push 0
     push 1
     dup 1

@@ -14,7 +14,7 @@ cmake --build build
 ./build/app/deasm ./examples/fib.vm
 
 # 加载vm机器码执行
-./build/app/vme ./examples/fib.vm
+./build/app/vme -i ./examples/fib.vm -l 30
 ```
 
 ## COMPONENTS

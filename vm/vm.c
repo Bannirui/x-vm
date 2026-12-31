@@ -104,7 +104,7 @@ Inst vm_translate_line(String_View line) {
     return inst;
 }
 
-/// @brief 
+/// @brief 处理asm源码 注释
 /// @param source 源码字符串
 /// @param program 指令数组
 /// @param program_capacity 虚拟机能接收的指令条数上限
@@ -114,7 +114,10 @@ size_t vm_translate_asm(String_View source, Inst* program, size_t program_capaci
     while (source.count > 0) {
         assert(program_size < program_capacity);
         String_View line = sv_chop_by_delim(&source, '\n');
-        program[program_size++] = vm_translate_line(line);
+        // asm源码整行注释
+        if (line.count > 0 && *line.data != '#') {
+            program[program_size++] = vm_translate_line(line);
+        }
     }
     return program_size;
 }
