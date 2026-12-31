@@ -72,7 +72,7 @@ void vm_save_program_to_file(const VM* vm, const char* file_path) {
     fclose(f);
 }
 
-/// @param line 一行汇编代码字符串
+/// @param line 一行汇编代码字符串 在中间位置可能存在注释
 /// @return 虚拟机指令
 Inst vm_translate_line(String_View line) {
     line = sv_trim_left(line);
@@ -91,17 +91,17 @@ Inst vm_translate_line(String_View line) {
         exit(1);
     }
 
-    Inst inst = {.type = type, .operand = 0};
+    Inst ret = {.type = type, .operand = 0};
     if (inst_type_has_operand(type)) {
-        // 指令需要操作数
-        line = sv_trim(line);
-        if (line.count == 0) {
+        // 指令需要操作数 注释可能在代码行 #后面的不要
+        String_View operand_sv = sv_trim(sv_chop_by_delim(&line, '#'));
+        if (operand_sv.count == 0) {
             fprintf(stderr, "ERROR: instruction `%s` requires an operand\n", inst_type_as_cstr(type));
             exit(1);
         }
-        inst.operand = sv_to_int(line);
+        ret.operand = sv_to_int(operand_sv);
     }
-    return inst;
+    return ret;
 }
 
 /// @brief 处理asm源码 注释
@@ -113,8 +113,9 @@ size_t vm_translate_asm(String_View source, Inst* program, size_t program_capaci
     size_t program_size = 0;
     while (source.count > 0) {
         assert(program_size < program_capacity);
-        String_View line = sv_chop_by_delim(&source, '\n');
-        // asm源码整行注释
+        // 删除每一行首尾空格 整行注释可能顶格也可能在中间位置
+        String_View line = sv_trim_left(sv_chop_by_delim(&source, '\n'));
+        // asm源码整行注释不处理
         if (line.count > 0 && *line.data != '#') {
             program[program_size++] = vm_translate_line(line);
         }
