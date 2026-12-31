@@ -36,7 +36,5 @@ void vm_load_program_from_memory(VM* vm, Inst* program, size_t program_size);
 void vm_load_program_from_file(VM* vm, const char* file_path);
 
 /// @param file_path 写到什么文件
-/// @param program vm指令数组
-/// @param program_size vm指令数组多少个指令
-void vm_save_program_to_file(const char* file_path, Inst* program, size_t program_size);
+void vm_save_program_to_file(const VM* vm, const char* file_path);
 size_t vm_translate_asm(String_View source, Inst* program, size_t program_capacity);

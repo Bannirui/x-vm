@@ -56,13 +56,13 @@ read_fatal: {
 }
 }
 
-void vm_save_program_to_file(const char* file_path, Inst* program, size_t program_size) {
+void vm_save_program_to_file(const VM* vm, const char* file_path) {
     FILE* f = fopen(file_path, "wb");
     if (f == NULL) {
         fprintf(stderr, "ERROR: Could not open file: '%s': %s\n", file_path, strerror(errno));
         exit(1);
     }
-    fwrite(program, sizeof(program[0]), program_size, f);
+    fwrite(vm->program, sizeof(vm->program[0]), vm->program_size, f);
     if (ferror(f)) {
         fprintf(stderr, "ERROR: Could not write to file: '%s': %s\n", file_path, strerror(errno));
         exit(1);

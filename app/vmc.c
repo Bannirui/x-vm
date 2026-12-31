@@ -58,7 +58,7 @@ int main(int argc, char** argv) {
     const char* ouput_file_path = argv[2];
     String_View source = slurp_file(input_file_path);
     vm.program_size = vm_translate_asm(source, vm.program, VM_PROGRAM_CAPACITY);
-    vm_save_program_to_file(ouput_file_path, vm.program, vm.program_size);
+    vm_save_program_to_file(&vm, ouput_file_path);
 
     return 0;
 }
