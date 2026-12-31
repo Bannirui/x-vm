@@ -2,7 +2,7 @@
 
 #include <stddef.h>
 
-typedef struct {
+typedef struct String_View {
     size_t count;
     const char* data;
 } String_View;
@@ -15,3 +15,7 @@ String_View sv_chop_by_delim(String_View* sv, char delim);
 int sv_eq(String_View a, String_View b);
 int sv_eq_ignore_case(String_View a, String_View b);
 int sv_to_int(String_View sv);
+
+/// @brief 读取文件
+/// @param file_path 文件路径
+String_View sv_slurp_file(const char* file_path);

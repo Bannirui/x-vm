@@ -1,5 +1,7 @@
 #include "vm.h"
 
+#include "string_view.h"
+
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -141,6 +143,19 @@ Err vm_execute_inst(VM* vm) {
         return ERR_ILLEGAL_INST;
     }
     return handlers[inst.type](vm, inst);
+}
+
+Err vm_execute_program(VM* vm, int limit) {
+    while (limit != 0 && !vm->halt) {
+        Err err = vm_execute_inst(vm);
+        if (err != ERR_OK) {
+            return err;
+        }
+        if (limit > 0) {
+            --limit;
+        }
+    }
+    return ERR_OK;
 }
 
 static Err exec_INST_NOP(VM* vm, Inst inst) {

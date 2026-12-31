@@ -1,7 +1,9 @@
 #include "string_view.h"
 
 #include <ctype.h>
+#include <errno.h>
 #include <string.h>
+#include <stdio.h>
 
 String_View cstr_as_string_view(const char* cstr) {
     return (String_View){
@@ -81,4 +83,44 @@ int sv_to_int(String_View sv) {
         ret = ret * 10 + sv.data[i] - '0';
     }
     return ret;
+}
+
+String_View sv_slurp_file(const char* file_path) {
+    FILE* f = fopen(file_path, "r");
+    if (f == NULL) {
+        fprintf(stderr, "ERROR: Could not open file: '%s': %s\n", file_path, strerror(errno));
+        exit(1);
+    }
+    if (fseek(f, 0, SEEK_END) < 0) {
+        goto read_fatal;
+    }
+    long m = ftell(f);
+    if (m < 0) {
+        goto read_fatal;
+    }
+    if (fseek(f, 0, SEEK_SET) < 0) {
+        goto read_fatal;
+    }
+    char* buf = malloc((size_t)m + 1);
+    if (buf == NULL) {
+        fprintf(stderr, "ERROR: Could not malloc for file: %s\n", strerror(errno));
+        exit(1);
+    }
+    size_t n = fread(buf, 1, m, f);
+    if (ferror(f)) {
+        goto read_fatal;
+    }
+    buf[n] = '\0';
+    fclose(f);
+    return (String_View) {
+        .count = n,
+        .data = buf,
+    };
+
+read_fatal: {
+    int err = errno;
+    fclose(f);
+    fprintf(stderr, "ERROR: Could not read file: '%s': %s\n", file_path, strerror(err));
+    exit(1);
+}
 }

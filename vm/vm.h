@@ -2,15 +2,15 @@
 
 #include "err.h"
 #include "instruction.h"
-#include "string_view.h"
 
 #include <stddef.h>
 #include <stdio.h>
 
+typedef struct String_View String_View;
+
 #define VM_STACK_CAPACITY 1024
 // vm接收的指令条数上限
 #define VM_PROGRAM_CAPACITY 1024
-#define VM_EXECUTION_LIMIT 64
 
 typedef struct {
     // 操作数栈
@@ -28,7 +28,13 @@ typedef struct {
     int halt;
 } VM;
 
+/// @brief 执行单条指令
 Err vm_execute_inst(VM* vm);
+
+/// @brief 执行整个程序
+/// @param limit 限制程序的规模 也就是整个程序执行指令条数的上限 <0表示没有限制
+Err vm_execute_program(VM* vm, int limit);
+
 void vm_dump_stack(FILE* stream, const VM* vm);
 void vm_load_program_from_memory(VM* vm, Inst* program, size_t program_size);
 
