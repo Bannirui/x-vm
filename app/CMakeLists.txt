@@ -5,3 +5,23 @@ target_compile_options(vmc PRIVATE -Wall -Wextra -Wswitch-enum -g)
 add_executable(vmi vmi.c)
 target_link_libraries(vmi PRIVATE vmlib)
 target_compile_options(vmi PRIVATE -Wall -Wextra -Wswitch-enum -g)
+
+# examples目录下asm代码编译成vm机器码
+file(GLOB EXAMPLE_ASM_FILES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/examples/*.asm")
+set(EXAMPLE_VM_FILES)
+foreach(asm_file ${EXAMPLE_ASM_FILES})
+    get_filename_component(asm_file_name "${asm_file}" NAME_WE)
+    set(vm_file "${CMAKE_SOURCE_DIR}/examples/${asm_file_name}.vm")
+    add_custom_command(
+        OUTPUT "${vm_file}"
+        COMMAND $<TARGET_FILE:vmc> "${asm_file}" "${vm_file}"
+        DEPENDS vmc "${asm_file}"
+        COMMENT "Assembling examples/${asm_file_name}.asm"
+        VERBATIM
+    )
+    list(APPEND EXAMPLE_VM_FILES "${vm_file}")
+endforeach()
+
+# cmake --build build
+# cmake --build build --target examples
+add_custom_target(examples ALL DEPENDS ${EXAMPLE_VM_FILES})
