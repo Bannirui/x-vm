@@ -88,10 +88,7 @@ static String_View line_strip_comment(String_View line) {
     return sv_trim(sv_chop_by_delim(&line, '#'));
 }
 
-/// @param line asm一行源码
-/// @param label 标签
-/// @param rest 标签后面剩下的内容 可能是空 可能是代码
-/// @return 0-没有标签 1-有标签
+/// @brief 校验asm汇编码中标签格式必须是字母 数字 下划线
 static int label_name_is_valid(String_View name) {
     if (name.count == 0) {
         return 0;
@@ -104,7 +101,11 @@ static int label_name_is_valid(String_View name) {
     return 1;
 }
 
-static int split_label(String_View line, String_View* label, String_View* rest) {
+/// @param line asm原始代码行
+/// @param label 返回 标签部分
+/// @param inst 返回 指令部分
+/// @return 1-标识代码行有标签
+static int split_label(String_View line, String_View* label, String_View* inst) {
     // 扫行看看有没有标签
     size_t i = 0;
     while (i < line.count && line.data[i] != ':') {
@@ -112,11 +113,11 @@ static int split_label(String_View line, String_View* label, String_View* rest) 
     }
     if (i >= line.count) {
         *label = (String_View){0};
-        *rest = line;
+        *inst = line;
         return 0;
     }
     *label = sv_trim((String_View){.data = line.data, .count = i});
-    *rest = sv_trim((String_View){.data = line.data + i + 1, .count = line.count - i - 1});
+    *inst = sv_trim((String_View){.data = line.data + i + 1, .count = line.count - i - 1});
     return 1;
 }
 
@@ -180,7 +181,6 @@ static Inst vm_translate_line(String_View inst_line, const Label* labels, size_t
 }
 
 /// @brief 处理asm源码 支持注释和label标签
-/// @param source 源码字符串
 void vm_translate_asm(VM* vm, String_View source) {
     Label labels[LABEL_CAPACITY];
     size_t label_count = 0;

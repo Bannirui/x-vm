@@ -4,6 +4,7 @@
 #include <errno.h>
 #include <string.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 String_View cstr_as_string_view(const char* cstr) {
     return (String_View){
