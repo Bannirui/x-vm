@@ -1,13 +1,11 @@
 /// An emulator for vm, load vm instruction and execute
 
+#include "cli.h"
 #include "err.h"
 #include "vm.h"
 
-#include <assert.h>
 #include <stdlib.h>
 #include <string.h>
-
-#define argv_shift(arr, arr_sz) (assert(arr_sz > 0), --arr_sz, *arr++)
 
 void print_usage(FILE* stream, const char* program_name) {
     fprintf(stream, "Usage: %s -i <input.vm> [-l <limit>]\n", program_name);
@@ -17,26 +15,36 @@ VM vm;
 
 int main(int argc, char** argv) {
     vm_init(&vm);
-    char* program_name = argv_shift(argv, argc);
+    Cli_Args args;
+    cli_args_init(&args, argc, argv);
+    const char* program_name = cli_args_next(&args);
+    if (program_name == NULL) {
+        program_name = "vme";
+    }
     const char* input_file_path = NULL;
     int limit = -1;
 
-    while (argc > 0) {
-        char* flag = argv_shift(argv, argc);
+    while (args.argc > 0) {
+        const char* flag = cli_args_next(&args);
         if (strcmp(flag, "-i") == 0) {
-            if (argc == 0) {
+            if (args.argc == 0) {
                 print_usage(stderr, program_name);
                 fprintf(stderr, "ERROR: No argument is provided for flag `%s`\n", flag);
                 exit(1);
             }
-            input_file_path = argv_shift(argv, argc);
+            input_file_path = cli_args_next(&args);
         } else if (strcmp(flag, "-l") == 0) {
-            if (argc == 0) {
+            if (args.argc == 0) {
                 print_usage(stderr, program_name);
                 fprintf(stderr, "ERROR: No argument is provided for flag `%s`\n", flag);
                 exit(1);
             }
-            limit = atoi(argv_shift(argv, argc));
+            const char* limit_str = cli_args_next(&args);
+            if (!cli_parse_int(limit_str, &limit)) {
+                print_usage(stderr, program_name);
+                fprintf(stderr, "ERROR: invalid integer for flag `-l`: `%s`\n", limit_str);
+                exit(1);
+            }
         } else if (strcmp(flag, "-h") == 0) {
             print_usage(stderr, program_name);
             exit(0);

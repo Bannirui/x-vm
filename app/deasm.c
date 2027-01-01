@@ -1,12 +1,10 @@
+#include "cli.h"
 #include "instruction.h"
 #include "vm.h"
 
-#include <assert.h>
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
-
-#define argv_shift(arr, arr_sz) (assert(arr_sz > 0), --arr_sz, *arr++)
 
 void print_usage(FILE* stream, const char* program_name) {
     fprintf(stream, "Usage: %s <input.vm>\n", program_name);
@@ -23,14 +21,25 @@ VM vm;
 
 int main(int argc, char** argv) {
     vm_init(&vm);
-    char* program_name = argv_shift(argv, argc);
-    if (argc == 0) {
+    Cli_Args args;
+    cli_args_init(&args, argc, argv);
+    const char* program_name = cli_args_next(&args);
+    if (program_name == NULL) {
+        program_name = "deasm";
+    }
+
+    const char* input_file_path = cli_args_next(&args);
+    if (input_file_path == NULL) {
         print_usage(stderr, program_name);
         fprintf(stderr, "ERROR: expected input\n");
         exit(1);
     }
 
-    const char* input_file_path = argv_shift(argv, argc);
+    if (args.argc > 0) {
+        print_usage(stderr, program_name);
+        fprintf(stderr, "ERROR: unexpected argument `%s`\n", cli_args_next(&args));
+        exit(1);
+    }
 
     Err err = vm_load_program_from_file(&vm, input_file_path);
     if (err != ERR_OK) {
