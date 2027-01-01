@@ -8,7 +8,8 @@
     X(ERR_ILLEGAL_INST, "ILLEGAL INST")               \
     X(ERR_ILLEGAL_INST_ACCESS, "ILLEGAL INST ACCESS") \
     X(ERR_ILLEGAL_OPERAND, "ILLEGAL OPERAND")         \
-    X(ERR_DIV_BY_ZERO, "DIV BY ZERO")
+    X(ERR_DIV_BY_ZERO, "DIV BY ZERO")                 \
+    X(ERR_TYPE_ERROR, "TYPE ERROR")
 
 typedef enum {
 #define X(id, name) id,

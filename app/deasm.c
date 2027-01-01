@@ -36,7 +36,12 @@ int main(int argc, char** argv) {
         const char* name = inst_type_as_cstr(vm.program[i].type);
         print_lower(name);
         if (inst_type_has_operand(vm.program[i].type)) {
-            printf(" %ld", vm.program[i].operand);
+            if (vm.program[i].type == INST_PUSH) {
+                putchar(' ');
+                value_print(stdout, vm.program[i].operand);
+            } else {
+                printf(" %lld", (long long)(Word)vm.program[i].operand);
+            }
         }
         putchar('\n');
     }

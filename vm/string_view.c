@@ -78,12 +78,59 @@ int sv_eq_ignore_case(String_View a, String_View b) {
     return 1;
 }
 
-int sv_to_int(String_View sv) {
-    int ret = 0;
-    for (size_t i = 0; i < sv.count && isdigit(sv.data[i]); ++i) {
-        ret = ret * 10 + sv.data[i] - '0';
+int sv_is_integer(String_View sv) {
+    if (sv.count == 0) {
+        return 0;
     }
-    return ret;
+    size_t i = 0;
+    if (sv.data[0] == '-' || sv.data[0] == '+') {
+        i = 1;
+    }
+    if (i >= sv.count) {
+        return 0;
+    }
+    for (; i < sv.count; ++i) {
+        if (!isdigit((unsigned char)sv.data[i])) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+int64_t sv_to_int64(String_View sv) {
+    int sign = 1;
+    size_t i = 0;
+    if (sv.count > 0 && (sv.data[0] == '-' || sv.data[0] == '+')) {
+        if (sv.data[0] == '-') {
+            sign = -1;
+        }
+        i = 1;
+    }
+    int64_t ret = 0;
+    for (; i < sv.count && isdigit((unsigned char)sv.data[i]); ++i) {
+        ret = ret * 10 + (sv.data[i] - '0');
+    }
+    return sign * ret;
+}
+
+int sv_to_double_checked(String_View sv, double* out) {
+    if (sv.count == 0 || sv.count >= 63) {
+        return 0;
+    }
+    char buf[64];
+    memcpy(buf, sv.data, sv.count);
+    buf[sv.count] = '\0';
+    char* end = NULL;
+    errno = 0;
+    double val = strtod(buf, &end);
+    if (end == buf || end != buf + sv.count) {
+        return 0;
+    }
+    if (errno == ERANGE) {
+        return 0;
+    }
+    *out = val;
+    return 1;
 }
 
 String_View sv_slurp_file(const char* file_path) {
@@ -126,14 +173,3 @@ read_fatal: {
 }
 }
 
-int sv_is_decimal(String_View sv) {
-    if (sv.count == 0) {
-        return 0;
-    }
-    for (size_t i = 0; i < sv.count; ++i) {
-        if (!isdigit((unsigned char)sv.data[i])) {
-            return 0;
-        }
-    }
-    return 1;
-}

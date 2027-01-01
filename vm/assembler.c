@@ -101,15 +101,56 @@ static Inst translate_line(String_View inst_line, const Label* labels, size_t la
             exit(1);
         }
         int is_jump = type == INST_JMP || type == INST_JMP_IF;
-        size_t label_idx = find_label(labels, label_count, operand_sv);
-        if (label_idx < label_count && (is_jump || !sv_is_decimal(operand_sv))) {
-            // 跳转指令优先按标签解析 避免纯数字标签被当成地址
-            ret.operand = (Word)labels[label_idx].addr;
-        } else if (sv_is_decimal(operand_sv)) {
-            ret.operand = sv_to_int(operand_sv);
+        if (is_jump) {
+            // 跳转操作数是裸地址 不装箱
+            size_t label_idx = find_label(labels, label_count, operand_sv);
+            if (label_idx < label_count) {
+                // jmp跳的标签
+                ret.operand = (Value)labels[label_idx].addr;
+            } else if (sv_is_integer(operand_sv)) {
+                // jmp跳的地址
+                ret.operand = (Value)sv_to_int64(operand_sv);
+            } else {
+                fprintf(stderr, "ERROR: line %zu: undefined label `%.*s`\n", line_no, (int)operand_sv.count, operand_sv.data);
+                exit(1);
+            }
+        } else if (type == INST_PUSH) {
+            // PUSH操作数是NaN-boxing的Value位模式
+            double d;
+            size_t label_idx = find_label(labels, label_count, operand_sv);
+            if (sv_eq_ignore_case(operand_sv, cstr_as_string_view("true"))) {
+                // 操作数是布尔值 true
+                ret.operand = v_bool(true);
+            } else if (sv_eq_ignore_case(operand_sv, cstr_as_string_view("false"))) {
+                // 操作数是布尔值 false
+                ret.operand = v_bool(false);
+            } else if (sv_eq_ignore_case(operand_sv, cstr_as_string_view("null"))) {
+                // 操作数是null
+                ret.operand = v_null();
+            } else if (sv_is_integer(operand_sv)) {
+                // 操作数是整数
+                ret.operand = v_int(sv_to_int64(operand_sv));
+            } else if (label_idx < label_count) {
+                // 操作数是标签 引用地址构造成整数
+                ret.operand = v_int((int64_t)labels[label_idx].addr);
+            } else if (sv_to_double_checked(operand_sv, &d)) {
+                // 操作数是浮点数
+                ret.operand = v_double(d);
+            } else {
+                fprintf(stderr, "ERROR: line %zu: undefined label `%.*s`\n", line_no, (int)operand_sv.count, operand_sv.data);
+                exit(1);
+            }
         } else {
-            fprintf(stderr, "ERROR: line %zu: undefined label `%.*s`\n", line_no, (int)operand_sv.count, operand_sv.data);
-            exit(1);
+            // DUP等指令的操作数是裸整数或标签地址
+            size_t label_idx = find_label(labels, label_count, operand_sv);
+            if (label_idx < label_count && !sv_is_integer(operand_sv)) {
+                ret.operand = (Value)labels[label_idx].addr;
+            } else if (sv_is_integer(operand_sv)) {
+                ret.operand = (Value)sv_to_int64(operand_sv);
+            } else {
+                fprintf(stderr, "ERROR: line %zu: undefined label `%.*s`\n", line_no, (int)operand_sv.count, operand_sv.data);
+                exit(1);
+            }
         }
     }
     return ret;

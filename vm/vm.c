@@ -6,6 +6,12 @@
 #include <errno.h>
 #include <stdlib.h>
 
+#define INT64_MUL_SAFE 3037000499LL
+
+static void vm_dump_stack_value(FILE* stream, Value v) {
+    value_print(stream, v);
+}
+
 void vm_dump_stack(FILE* stream, const VM* vm) {
     fprintf(stream, "Stack:\n");
     if (vm->stack_size == 0) {
@@ -13,7 +19,9 @@ void vm_dump_stack(FILE* stream, const VM* vm) {
         return;
     }
     for (Word i = 0; i < vm->stack_size; ++i) {
-        fprintf(stream, "  %ld\n", vm->stack[i]);
+        fprintf(stream, "  ");
+        vm_dump_stack_value(stream, vm->stack[i]);
+        fputc('\n', stream);
     }
 }
 
@@ -109,6 +117,52 @@ Err vm_execute_program(VM* vm, int limit) {
     return ERR_OK;
 }
 
+// 数值提取：int/double -> double，其他类型返回 0
+static int value_to_number(Value v, double* out) {
+    if (v_is_double(v)) {
+        *out = v_as_double(v);
+        return 1;
+    }
+    if (v_is_int(v)) {
+        *out = (double)v_as_int(v);
+        return 1;
+    }
+    return 0;
+}
+
+static int value_is_number(Value v) {
+    return v_is_double(v) || v_is_int(v);
+}
+
+// 真值判断
+static int value_truthy(Value v) {
+    if (v_is_double(v)) {
+        double d = v_as_double(v);
+        return d != 0.0 && d == d; // NaN 为假
+    }
+    if (v_is_int(v)) {
+        return v_as_int(v) != 0;
+    }
+    if (v_is_bool(v)) {
+        return v_as_bool(v);
+    }
+    if (v_is_null(v)) {
+        return 0;
+    }
+    if (v_is_ptr(v)) {
+        return v_as_ptr(v) != NULL;
+    }
+    return 0;
+}
+
+// 整数结果超出 48 位可表示范围时自动提升为 double
+static Value box_int_or_double(int64_t r) {
+    if (r >= INT48_MIN && r <= INT48_MAX) {
+        return v_int(r);
+    }
+    return v_double((double)r);
+}
+
 static Err exec_INST_NOP(VM* vm, Inst inst) {
     (void)inst;
     vm->ip++;
@@ -131,7 +185,19 @@ static Err exec_INST_PLUS(VM* vm, Inst inst) {
     if (vm->stack_size < 2) {
         return ERR_STACK_UNDERFLOW;
     }
-    vm->stack[vm->stack_size - 2] += vm->stack[vm->stack_size - 1];
+    Value a = vm->stack[vm->stack_size - 2];
+    Value b = vm->stack[vm->stack_size - 1];
+    Value result;
+    if (v_is_int(a) && v_is_int(b)) {
+        result = box_int_or_double(v_as_int(a) + v_as_int(b));
+    } else {
+        double da, db;
+        if (!value_to_number(a, &da) || !value_to_number(b, &db)) {
+            return ERR_TYPE_ERROR;
+        }
+        result = v_double(da + db);
+    }
+    vm->stack[vm->stack_size - 2] = result;
     vm->stack_size -= 1;
     vm->ip++;
     return ERR_OK;
@@ -143,7 +209,19 @@ static Err exec_INST_MINUS(VM* vm, Inst inst) {
     if (vm->stack_size < 2) {
         return ERR_STACK_UNDERFLOW;
     }
-    vm->stack[vm->stack_size - 2] -= vm->stack[vm->stack_size - 1];
+    Value a = vm->stack[vm->stack_size - 2];
+    Value b = vm->stack[vm->stack_size - 1];
+    Value result;
+    if (v_is_int(a) && v_is_int(b)) {
+        result = box_int_or_double(v_as_int(a) - v_as_int(b));
+    } else {
+        double da, db;
+        if (!value_to_number(a, &da) || !value_to_number(b, &db)) {
+            return ERR_TYPE_ERROR;
+        }
+        result = v_double(da - db);
+    }
+    vm->stack[vm->stack_size - 2] = result;
     vm->stack_size -= 1;
     vm->ip++;
     return ERR_OK;
@@ -155,7 +233,26 @@ static Err exec_INST_MULT(VM* vm, Inst inst) {
     if (vm->stack_size < 2) {
         return ERR_STACK_UNDERFLOW;
     }
-    vm->stack[vm->stack_size - 2] *= vm->stack[vm->stack_size - 1];
+    Value a = vm->stack[vm->stack_size - 2];
+    Value b = vm->stack[vm->stack_size - 1];
+    Value result;
+    if (v_is_int(a) && v_is_int(b)) {
+        int64_t ia = v_as_int(a);
+        int64_t ib = v_as_int(b);
+        if (ia >= -INT64_MUL_SAFE && ia <= INT64_MUL_SAFE &&
+            ib >= -INT64_MUL_SAFE && ib <= INT64_MUL_SAFE) {
+            result = box_int_or_double(ia * ib);
+        } else {
+            result = v_double((double)ia * (double)ib);
+        }
+    } else {
+        double da, db;
+        if (!value_to_number(a, &da) || !value_to_number(b, &db)) {
+            return ERR_TYPE_ERROR;
+        }
+        result = v_double(da * db);
+    }
+    vm->stack[vm->stack_size - 2] = result;
     vm->stack_size -= 1;
     vm->ip++;
     return ERR_OK;
@@ -167,10 +264,25 @@ static Err exec_INST_DIV(VM* vm, Inst inst) {
     if (vm->stack_size < 2) {
         return ERR_STACK_UNDERFLOW;
     }
-    if (vm->stack[vm->stack_size - 1] == 0) {
-        return ERR_DIV_BY_ZERO;
+    Value a = vm->stack[vm->stack_size - 2];
+    Value b = vm->stack[vm->stack_size - 1];
+    Value result;
+    if (v_is_int(a) && v_is_int(b)) {
+        int64_t ia = v_as_int(a);
+        int64_t ib = v_as_int(b);
+        if (ib == 0) {
+            return ERR_DIV_BY_ZERO;
+        }
+        result = box_int_or_double(ia / ib);
+    } else {
+        double da, db;
+        if (!value_to_number(a, &da) || !value_to_number(b, &db)) {
+            return ERR_TYPE_ERROR;
+        }
+        // 浮点除零遵循 IEEE 754：得到 inf 或 NaN
+        result = v_double(da / db);
     }
-    vm->stack[vm->stack_size - 2] /= vm->stack[vm->stack_size - 1];
+    vm->stack[vm->stack_size - 2] = result;
     vm->stack_size -= 1;
     vm->ip++;
     return ERR_OK;
@@ -178,7 +290,7 @@ static Err exec_INST_DIV(VM* vm, Inst inst) {
 
 static Err exec_INST_JMP(VM* vm, Inst inst) {
     // 跳到指令数组中哪个指令
-    vm->ip = inst.operand;
+    vm->ip = (Word)inst.operand;
     return ERR_OK;
 }
 
@@ -187,10 +299,10 @@ static Err exec_INST_JMP_IF(VM* vm, Inst inst) {
     if (vm->stack_size < 1) {
         return ERR_STACK_UNDERFLOW;
     }
-    if (vm->stack[vm->stack_size - 1]) {
+    if (value_truthy(vm->stack[vm->stack_size - 1])) {
         // 操作数栈顶真 进行跳转
         vm->stack_size -= 1;
-        vm->ip = inst.operand;
+        vm->ip = (Word)inst.operand;
     } else {
         // 不跳转 顺序执行
         vm->ip += 1;
@@ -204,7 +316,18 @@ static Err exec_INST_EQ(VM* vm, Inst inst) {
     if (vm->stack_size < 2) {
         return ERR_STACK_UNDERFLOW;
     }
-    vm->stack[vm->stack_size - 2] = vm->stack[vm->stack_size - 1] == vm->stack[vm->stack_size - 2];
+    Value a = vm->stack[vm->stack_size - 2];
+    Value b = vm->stack[vm->stack_size - 1];
+    int eq;
+    if (value_is_number(a) && value_is_number(b)) {
+        double da, db;
+        value_to_number(a, &da);
+        value_to_number(b, &db);
+        eq = (da == db);
+    } else {
+        eq = (a == b);
+    }
+    vm->stack[vm->stack_size - 2] = v_bool(eq);
     vm->stack_size -= 1;
     vm->ip++;
     return ERR_OK;
@@ -222,7 +345,9 @@ static Err exec_INST_PRINT_DEBUG(VM* vm, Inst inst) {
     if (vm->stack_size < 1) {
         return ERR_STACK_UNDERFLOW;
     }
-    printf("%ld\n", vm->stack[vm->stack_size - 1]);
+    Value v = vm->stack[vm->stack_size - 1];
+    value_print(stdout, v);
+    putchar('\n');
     vm->stack_size -= 1;
     vm->ip += 1;
     return ERR_OK;
@@ -237,14 +362,15 @@ static Err exec_INST_DUP(VM* vm, Inst inst) {
     if (vm->stack_size >= VM_STACK_CAPACITY) {
         return ERR_STACK_OVERFLOW;
     }
-    if (vm->stack_size - inst.operand <= 0) {
-        return ERR_STACK_UNDERFLOW;
-    }
-    if (inst.operand < 0) {
+    Word offset = (Word)inst.operand;
+    if (offset < 0) {
         return ERR_ILLEGAL_OPERAND;
     }
+    if (offset >= vm->stack_size) {
+        return ERR_STACK_UNDERFLOW;
+    }
     // 元素复制到栈顶
-    vm->stack[vm->stack_size] = vm->stack[vm->stack_size - 1 - inst.operand];
+    vm->stack[vm->stack_size] = vm->stack[vm->stack_size - 1 - offset];
     vm->stack_size++;
     vm->ip++;
     return ERR_OK;

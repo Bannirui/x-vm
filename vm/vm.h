@@ -12,7 +12,7 @@
 
 typedef struct VM {
     // 操作数栈
-    Word stack[VM_STACK_CAPACITY];
+    Value stack[VM_STACK_CAPACITY];
     Word stack_size;
 
     // 指令数组

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "value.h"
+
 #include <stdint.h>
 
 typedef int64_t Word;
@@ -32,7 +34,10 @@ typedef enum {
 
 typedef struct Inst {
     Inst_Type type;
-    Word operand;
+    // PUSH指令 Value的位模式
+    // JMP/JMP_IF指令 标签或目标地址 不装箱 
+    // DUP指令 标签或者偏移距离 不装箱
+    Value operand;
 } Inst;
 
 const char* inst_type_as_cstr(Inst_Type type);

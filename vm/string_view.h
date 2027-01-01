@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stddef.h>
+#include <stdint.h>
 
 typedef struct String_View {
     size_t count;
@@ -14,12 +15,15 @@ String_View sv_trim(String_View sv);
 String_View sv_chop_by_delim(String_View* sv, char delim);
 int sv_eq(String_View a, String_View b);
 int sv_eq_ignore_case(String_View a, String_View b);
-int sv_to_int(String_View sv);
+
+/// @param sv 判断字符串是不是整数(可带正负号)
+/// @return 1-表示整数
+int sv_is_integer(String_View sv);
+int64_t sv_to_int64(String_View sv);
+/// @brief 尝试把字符串解析为浮点数 必须完整消费
+/// @return 1-成功，0-失败
+int sv_to_double_checked(String_View sv, double* out);
 
 /// @brief 读取文件
 /// @param file_path 文件路径
 String_View sv_slurp_file(const char* file_path);
-
-/// @param sv 判断字符串是不是纯数字
-/// @return 1-表示纯数字
-int sv_is_decimal(String_View sv);
