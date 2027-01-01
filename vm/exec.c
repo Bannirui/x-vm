@@ -183,9 +183,14 @@ static Err exec_INST_JMP_IF(VM* vm, Inst inst) {
     if (vm->stack_size < 1) {
         return ERR_STACK_UNDERFLOW;
     }
-    if (value_truthy(vm->stack[vm->stack_size - 1])) {
+    if (inst.operand >= vm->program_size) {
+        return ERR_ILLEGAL_INST_ACCESS;
+    }
+    Value cond = vm->stack[vm->stack_size - 1];
+    // 操作数栈pop
+    vm->stack_size -= 1;
+    if (value_truthy(cond)) {
         // 操作数栈顶真 进行跳转
-        vm->stack_size -= 1;
         vm->ip = inst.operand;
     } else {
         // 不跳转 顺序执行
