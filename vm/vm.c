@@ -130,7 +130,7 @@ Err vm_save_program_to_file(const VM* vm, const char* file_path) {
 }
 
 Err vm_execute_program(VM* vm, int limit) {
-    while (limit != 0 && !vm->halt) {
+    while (limit != 0 && !vm->halt && vm->ip < vm->program_size) {
         Err err = vm_execute_inst(vm);
         if (err != ERR_OK) {
             return err;
@@ -138,6 +138,10 @@ Err vm_execute_program(VM* vm, int limit) {
         if (limit > 0) {
             --limit;
         }
+    }
+    if (!vm->halt && vm->ip >= vm->program_size) {
+        // 程序执行完就算隐式结束
+        vm->halt = 1;
     }
     return ERR_OK;
 }
