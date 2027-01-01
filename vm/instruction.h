@@ -7,18 +7,18 @@
 // X表示宏 对每条指令做什么
 // 指令代码(从0开始) 指令序列化(实际不分大小写) 指令需不需要操作数
 #define INST_TYPES(X)                       \
-    X(INST_NOP, "NOP", 0)                   \
-    X(INST_PUSH, "PUSH", 1)                 \
-    X(INST_PLUS, "PLUS", 0)                 \
-    X(INST_MINUS, "MINUS", 0)               \
-    X(INST_MULT, "MULT", 0)                 \
-    X(INST_DIV, "DIV", 0)                   \
-    X(INST_JMP, "JMP", 1)                   \
-    X(INST_JMP_IF, "JMP_IF", 1)             \
-    X(INST_EQ, "EQ", 0)                     \
-    X(INST_HALT, "HALT", 0)                 \
-    X(INST_PRINT_DEBUG, "PRINT_DEBUG", 0)   \
-    X(INST_DUP, "DUP", 1)
+    X(INST_NOP, "nop", 0)                   \
+    X(INST_PUSH, "push", 1)                 \
+    X(INST_PLUS, "plus", 0)                 \
+    X(INST_MINUS, "minus", 0)               \
+    X(INST_MULT, "mult", 0)                 \
+    X(INST_DIV, "div", 0)                   \
+    X(INST_JMP, "jmp", 1)                   \
+    X(INST_JMP_IF, "jmp_if", 1)             \
+    X(INST_EQ, "eq", 0)                     \
+    X(INST_HALT, "halt", 0)                 \
+    X(INST_PRINT_DEBUG, "print_debug", 0)   \
+    X(INST_DUP, "dup", 1)
 
 // 指令枚举
 typedef enum {

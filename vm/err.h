@@ -2,18 +2,18 @@
 
 // 列表宏
 #define ERR_TYPES(X)                                  \
-    X(ERR_OK, "OK")                                   \
-    X(ERR_STACK_OVERFLOW, "STACK OVERFLOW")           \
-    X(ERR_STACK_UNDERFLOW, "STACK UNDERFLOW")         \
-    X(ERR_ILLEGAL_INST, "ILLEGAL INST")               \
-    X(ERR_ILLEGAL_INST_ACCESS, "ILLEGAL INST ACCESS") \
-    X(ERR_ILLEGAL_OPERAND, "ILLEGAL OPERAND")         \
-    X(ERR_DIV_BY_ZERO, "DIV BY ZERO")                 \
-    X(ERR_TYPE_ERROR, "TYPE ERROR")                   \
-    X(ERR_IO, "IO ERROR")                             \
-    X(ERR_PROGRAM_TOO_LARGE, "PROGRAM TOO LARGE")     \
-    X(ERR_INVALID_PROGRAM, "INVALID PROGRAM")         \
-    X(ERR_OUT_OF_MEMORY, "OUT OF MEMORY")
+    X(ERR_OK, "ok")                                   \
+    X(ERR_STACK_OVERFLOW, "stack overflow")           \
+    X(ERR_STACK_UNDERFLOW, "stack underflow")         \
+    X(ERR_ILLEGAL_INST, "illegal inst")               \
+    X(ERR_ILLEGAL_INST_ACCESS, "illegal inst access") \
+    X(ERR_ILLEGAL_OPERAND, "illegal operand")         \
+    X(ERR_DIV_BY_ZERO, "div by zero")                 \
+    X(ERR_TYPE_ERROR, "type error")                   \
+    X(ERR_IO, "io error")                             \
+    X(ERR_PROGRAM_TOO_LARGE, "program too large")     \
+    X(ERR_INVALID_PROGRAM, "invalid program")         \
+    X(ERR_OUT_OF_MEMORY, "out of memory")
 
 typedef enum {
 #define X(id, name) id,
