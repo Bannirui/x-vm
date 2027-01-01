@@ -8,13 +8,13 @@ cmake -B build -S .
 cmake --build build
 
 # asm->机器码二进制
-./build/app/vmc ./examples/fib.asm ./examples/fib.vm
+./build/app/vmc ./examples/fib.asm ./build/examples/fib.vm
 
 # 打印二进制机器码
-./build/app/deasm ./examples/fib.vm
+./build/app/deasm ./build/examples/fib.vm
 
 # 加载vm机器码执行
-./build/app/vme -i ./examples/fib.vm -l 30
+./build/app/vme -i ./build/examples/fib.vm -l 30
 ```
 
 ## COMPONENTS
