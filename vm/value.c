@@ -51,3 +51,10 @@ int value_truthy(Value v) {
     }
     return 0;
 }
+
+Value v_int_or_double(int64_t i) {
+    if (i >= INT48_MIN && i <= INT48_MAX) {
+        return v_int(i);
+    }
+    return v_double((double)i);
+}

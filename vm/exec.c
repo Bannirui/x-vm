@@ -2,46 +2,9 @@
 
 #include "vm.h"
 
-#include <assert.h>
 #include <stdio.h>
 
 #define INT64_MUL_SAFE 3037000499LL
-
-// 指令handler
-typedef Err (*Inst_Handler)(VM*, Inst);
-
-// 前置声明每条指令的handler
-#define X(id, name, has_operand) static Err exec_##id(VM* vm, Inst inst);
-INST_TYPES(X)
-#undef X
-
-// 指令分发数组
-static const Inst_Handler handlers[INST_COUNT] = {
-#define X(id, name, has_operand) [id] = exec_##id,
-    INST_TYPES(X)
-#undef X
-};
-
-static_assert(sizeof(handlers) / sizeof(handlers[0]) == INST_COUNT, "handlers must cover every instruction");
-
-Err vm_execute_inst(VM* vm) {
-    if (vm->ip >= vm->program_size) {
-        return ERR_ILLEGAL_INST;
-    }
-    Inst inst = vm->program[vm->ip];
-    if ((unsigned)inst.type >= INST_COUNT) {
-        return ERR_ILLEGAL_INST;
-    }
-    return handlers[inst.type](vm, inst);
-}
-
-// 整数结果超出48位可表示范围时自动提升为double
-static Value box_int_or_double(int64_t r) {
-    if (r >= INT48_MIN && r <= INT48_MAX) {
-        return v_int(r);
-    }
-    return v_double((double)r);
-}
 
 // nop占位指令
 static Err exec_INST_NOP(VM* vm, Inst inst) {
@@ -70,7 +33,7 @@ static Err exec_INST_PLUS(VM* vm, Inst inst) {
     Value b = vm->stack[vm->stack_size - 1];
     Value result;
     if (v_is_int(a) && v_is_int(b)) {
-        result = box_int_or_double(v_as_int(a) + v_as_int(b));
+        result = v_int_or_double(v_as_int(a) + v_as_int(b));
     } else {
         double da, db;
         if (!value_to_number(a, &da) || !value_to_number(b, &db)) {
@@ -94,7 +57,7 @@ static Err exec_INST_MINUS(VM* vm, Inst inst) {
     Value b = vm->stack[vm->stack_size - 1];
     Value result;
     if (v_is_int(a) && v_is_int(b)) {
-        result = box_int_or_double(v_as_int(a) - v_as_int(b));
+        result = v_int_or_double(v_as_int(a) - v_as_int(b));
     } else {
         double da, db;
         if (!value_to_number(a, &da) || !value_to_number(b, &db)) {
@@ -122,7 +85,7 @@ static Err exec_INST_MULT(VM* vm, Inst inst) {
         int64_t ib = v_as_int(b);
         if (ia >= -INT64_MUL_SAFE && ia <= INT64_MUL_SAFE &&
             ib >= -INT64_MUL_SAFE && ib <= INT64_MUL_SAFE) {
-            result = box_int_or_double(ia * ib);
+            result = v_int_or_double(ia * ib);
         } else {
             result = v_double((double)ia * (double)ib);
         }
@@ -154,7 +117,7 @@ static Err exec_INST_DIV(VM* vm, Inst inst) {
         if (ib == 0) {
             return ERR_DIV_BY_ZERO;
         }
-        result = box_int_or_double(ia / ib);
+        result = v_int_or_double(ia / ib);
     } else {
         double da, db;
         if (!value_to_number(a, &da) || !value_to_number(b, &db)) {
@@ -260,4 +223,22 @@ static Err exec_INST_DUP(VM* vm, Inst inst) {
     vm->stack_size++;
     vm->ip++;
     return ERR_OK;
+}
+
+Err vm_execute_inst(VM* vm) {
+    if (vm->ip >= vm->program_size) {
+        return ERR_ILLEGAL_INST;
+    }
+    Inst inst = vm->program[vm->ip];
+    if ((unsigned)inst.type >= INST_COUNT) {
+        return ERR_ILLEGAL_INST;
+    }
+    switch (inst.type) {
+#define X(id, name, has_operand) case id: return exec_##id(vm, inst);
+        INST_TYPES(X)
+#undef X
+    case INST_COUNT:
+        return ERR_ILLEGAL_INST;
+    }
+    return ERR_ILLEGAL_INST;
 }

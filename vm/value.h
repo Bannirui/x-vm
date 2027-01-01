@@ -120,3 +120,6 @@ int value_is_number(Value v);
 
 /// 真值判断
 int value_truthy(Value v);
+
+/// 整数超出 48 位可表示范围时自动提升为 double
+Value v_int_or_double(int64_t i);
