@@ -15,3 +15,39 @@ void value_print(FILE* stream, Value v) {
         fprintf(stream, "<tagged:0x%llx>", (unsigned long long)v);
     }
 }
+
+int value_to_number(Value v, double* out) {
+    if (v_is_double(v)) {
+        *out = v_as_double(v);
+        return 1;
+    }
+    if (v_is_int(v)) {
+        *out = (double)v_as_int(v);
+        return 1;
+    }
+    return 0;
+}
+
+int value_is_number(Value v) {
+    return v_is_double(v) || v_is_int(v);
+}
+
+int value_truthy(Value v) {
+    if (v_is_double(v)) {
+        double d = v_as_double(v);
+        return d != 0.0 && d == d; // NaN 为假
+    }
+    if (v_is_int(v)) {
+        return v_as_int(v) != 0;
+    }
+    if (v_is_bool(v)) {
+        return v_as_bool(v);
+    }
+    if (v_is_null(v)) {
+        return 0;
+    }
+    if (v_is_ptr(v)) {
+        return v_as_ptr(v) != NULL;
+    }
+    return 0;
+}

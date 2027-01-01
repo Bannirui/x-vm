@@ -113,3 +113,10 @@ static inline void* v_as_ptr(Value v) {
 
 /// 按值的类型打印到流
 void value_print(FILE* stream, Value v);
+
+/// 数值提取 int/double->double 其他类型返回0
+int value_to_number(Value v, double* out);
+int value_is_number(Value v);
+
+/// 真值判断
+int value_truthy(Value v);
