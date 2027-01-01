@@ -52,7 +52,11 @@ int main(int argc, char** argv) {
         exit(1);
     }
 
-    vm_load_program_from_file(&vm, input_file_path);
+    Err err = vm_load_program_from_file(&vm, input_file_path);
+    if (err != ERR_OK) {
+        fprintf(stderr, "ERROR: Could not load '%s': %s\n", input_file_path, err_as_cstr(err));
+        return 1;
+    }
 
     Err ret = vm_execute_program(&vm, limit);
     vm_dump_stack(stdout, &vm);

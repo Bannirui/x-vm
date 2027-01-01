@@ -1,9 +1,7 @@
 #include "vm.h"
 
-#include <assert.h>
 #include <stdio.h>
 #include <string.h>
-#include <errno.h>
 #include <stdlib.h>
 
 static void vm_dump_stack_value(FILE* stream, Value v) {
@@ -23,57 +21,97 @@ void vm_dump_stack(FILE* stream, const VM* vm) {
     }
 }
 
-void vm_load_program_from_memory(VM* vm, Inst* program, size_t program_size) {
-    assert(program_size <= VM_PROGRAM_CAPACITY);
-    memcpy(vm->program, program, sizeof(program[0]) * program_size);
+Err vm_load_program_from_memory(VM* vm, const Inst* program, size_t program_size) {
+    if (program_size > VM_PROGRAM_CAPACITY) {
+        return ERR_PROGRAM_TOO_LARGE;
+    }
+    if (program_size > 0 && program == NULL) {
+        return ERR_INVALID_PROGRAM;
+    }
+    if (program_size > 0) {
+        memcpy(vm->program, program, sizeof(program[0]) * program_size);
+    }
     vm->program_size = program_size;
+    return ERR_OK;
 }
 
-void vm_load_program_from_file(VM* vm, const char* file_path) {
+Err vm_load_program_from_file(VM* vm, const char* file_path) {
+    if (file_path == NULL) {
+        return ERR_IO;
+    }
     FILE* f = fopen(file_path, "rb");
     if (f == NULL) {
-        fprintf(stderr, "ERROR: Could not open file: '%s': %s\n", file_path, strerror(errno));
-        exit(1);
+        return ERR_IO;
     }
+    Err err = ERR_OK;
     if (fseek(f, 0, SEEK_END) < 0) {
-        goto read_fatal;
+        err = ERR_IO;
+        goto cleanup;
     }
     long m = ftell(f);
     if (m < 0) {
-        goto read_fatal;
+        err = ERR_IO;
+        goto cleanup;
     }
-    assert(m % sizeof(vm->program[0]) == 0);
-    assert((size_t)m <= VM_PROGRAM_CAPACITY * sizeof(vm->program[0]));
+    if (m % (long)sizeof(vm->program[0]) != 0) {
+        err = ERR_INVALID_PROGRAM;
+        goto cleanup;
+    }
+    size_t count = (size_t)m / sizeof(vm->program[0]);
+    if (count > VM_PROGRAM_CAPACITY) {
+        err = ERR_PROGRAM_TOO_LARGE;
+        goto cleanup;
+    }
     if (fseek(f, 0, SEEK_SET) < 0) {
-        goto read_fatal;
+        err = ERR_IO;
+        goto cleanup;
     }
-    vm->program_size = fread(vm->program, sizeof(vm->program[0]), m / sizeof(vm->program[0]), f);
+    Inst tmp[VM_PROGRAM_CAPACITY];
+    size_t got = fread(tmp, sizeof(tmp[0]), count, f);
     if (ferror(f)) {
-        goto read_fatal;
+        err = ERR_IO;
+        goto cleanup;
     }
-    fclose(f);
-    return;
+    if (got != count) {
+        err = ERR_INVALID_PROGRAM;
+        goto cleanup;
+    }
+    if (count > 0) {
+        memcpy(vm->program, tmp, sizeof(tmp[0]) * count);
+    }
+    vm->program_size = count;
 
-read_fatal: {
-    int err = errno;
-    fclose(f);
-    fprintf(stderr, "ERROR: Could not read file: '%s': %s\n", file_path, strerror(err));
-    exit(1);
-}
+cleanup:
+    if (fclose(f) != 0 && err == ERR_OK) {
+        err = ERR_IO;
+    }
+    return err;
 }
 
-void vm_save_program_to_file(const VM* vm, const char* file_path) {
+Err vm_save_program_to_file(const VM* vm, const char* file_path) {
+    if (file_path == NULL) {
+        return ERR_IO;
+    }
+    if (vm->program_size > VM_PROGRAM_CAPACITY) {
+        return ERR_PROGRAM_TOO_LARGE;
+    }
     FILE* f = fopen(file_path, "wb");
     if (f == NULL) {
-        fprintf(stderr, "ERROR: Could not open file: '%s': %s\n", file_path, strerror(errno));
-        exit(1);
+        return ERR_IO;
     }
-    fwrite(vm->program, sizeof(vm->program[0]), vm->program_size, f);
-    if (ferror(f)) {
-        fprintf(stderr, "ERROR: Could not write to file: '%s': %s\n", file_path, strerror(errno));
-        exit(1);
+    Err err = ERR_OK;
+    size_t count = (size_t)vm->program_size;
+    size_t written = fwrite(vm->program, sizeof(vm->program[0]), count, f);
+    if (written != count || ferror(f)) {
+        err = ERR_IO;
     }
-    fclose(f);
+    if (fclose(f) != 0 && err == ERR_OK) {
+        err = ERR_IO;
+    }
+    if (err != ERR_OK) {
+        remove(file_path);
+    }
+    return err;
 }
 
 Err vm_execute_program(VM* vm, int limit) {

@@ -9,7 +9,10 @@
     X(ERR_ILLEGAL_INST_ACCESS, "ILLEGAL INST ACCESS") \
     X(ERR_ILLEGAL_OPERAND, "ILLEGAL OPERAND")         \
     X(ERR_DIV_BY_ZERO, "DIV BY ZERO")                 \
-    X(ERR_TYPE_ERROR, "TYPE ERROR")
+    X(ERR_TYPE_ERROR, "TYPE ERROR")                   \
+    X(ERR_IO, "IO ERROR")                             \
+    X(ERR_PROGRAM_TOO_LARGE, "PROGRAM TOO LARGE")     \
+    X(ERR_INVALID_PROGRAM, "INVALID PROGRAM")
 
 typedef enum {
 #define X(id, name) id,

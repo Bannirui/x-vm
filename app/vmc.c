@@ -33,7 +33,11 @@ int main(int argc, char** argv) {
 
     vm.program_size = (uint64_t)asm_translate_file(input_file_path, vm.program, VM_PROGRAM_CAPACITY);
 
-    vm_save_program_to_file(&vm, ouput_file_path);
+    Err err = vm_save_program_to_file(&vm, ouput_file_path);
+    if (err != ERR_OK) {
+        fprintf(stderr, "ERROR: Could not save '%s': %s\n", ouput_file_path, err_as_cstr(err));
+        return 1;
+    }
 
     return 0;
 }

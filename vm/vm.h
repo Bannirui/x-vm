@@ -36,9 +36,9 @@ Err vm_execute_program(VM* vm, int limit);
 void vm_dump_stack(FILE* stream, const VM* vm);
 
 /// @brief 内存上机器码->vm
-void vm_load_program_from_memory(VM* vm, Inst* program, size_t program_size);
+Err vm_load_program_from_memory(VM* vm, const Inst* program, size_t program_size);
 
 /// @brief 二进制机器码->vm机器码
-void vm_load_program_from_file(VM* vm, const char* file_path);
+Err vm_load_program_from_file(VM* vm, const char* file_path);
 /// @brief vm机器码->二进制机器码
-void vm_save_program_to_file(const VM* vm, const char* file_path);
+Err vm_save_program_to_file(const VM* vm, const char* file_path);

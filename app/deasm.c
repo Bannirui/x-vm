@@ -31,7 +31,11 @@ int main(int argc, char** argv) {
 
     const char* input_file_path = argv_shift(argv, argc);
 
-    vm_load_program_from_file(&vm, input_file_path);
+    Err err = vm_load_program_from_file(&vm, input_file_path);
+    if (err != ERR_OK) {
+        fprintf(stderr, "ERROR: Could not load '%s': %s\n", input_file_path, err_as_cstr(err));
+        return 1;
+    }
     for (size_t i = 0; i < (size_t)vm.program_size; ++i) {
         const char* name = inst_type_as_cstr(vm.program[i].type);
         print_lower(name);
