@@ -12,7 +12,8 @@
     X(ERR_TYPE_ERROR, "TYPE ERROR")                   \
     X(ERR_IO, "IO ERROR")                             \
     X(ERR_PROGRAM_TOO_LARGE, "PROGRAM TOO LARGE")     \
-    X(ERR_INVALID_PROGRAM, "INVALID PROGRAM")
+    X(ERR_INVALID_PROGRAM, "INVALID PROGRAM")         \
+    X(ERR_OUT_OF_MEMORY, "OUT OF MEMORY")
 
 typedef enum {
 #define X(id, name) id,

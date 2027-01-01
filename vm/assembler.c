@@ -1,7 +1,8 @@
 #include "assembler.h"
 
 #include "instruction.h"
-#include "string_view.h"
+#include "ds/string_map.h"
+#include "ds/string_view.h"
 
 #include <ctype.h>
 #include <errno.h>
@@ -18,6 +19,14 @@ typedef struct {
     // 在删除所有注释 纯代码中的offset
     size_t addr;
 } Label;
+
+typedef struct {
+    // label数组
+    Label labels[LABEL_CAPACITY];
+    size_t label_count;
+    // label数组中label名跟数组脚标的映射
+    String_Map index;
+} Label_Table;
 
 static void asm_set_error(Asm_Error* err, size_t line, const char* fmt, ...) {
     if (err == NULL) {
@@ -75,29 +84,14 @@ static int split_label(String_View line, String_View* label, String_View* rest) 
     return 1;
 }
 
-/// @brief 标签数组中检索标签
-/// @param labels 标签数组
-/// @param label_count 标签数组缓存了多少个标签 
-/// @param name 标签
-/// @return 标签在数组中的脚标 也可以用来判定标签出现同名情况
-static size_t find_label(const Label* labels, size_t label_count, String_View name) {
-    for (size_t i = 0; i < label_count; ++i) {
-        if (sv_eq(labels[i].name, name)) {
-            return i;
-        }
-    }
-    return label_count;
-}
-
 /// @param inst_line 一行汇编代码字符串 没有了标签token 没有注释 纯代码
-/// @param labels 整个asm源码中的标签表
-/// @param label_count 标签表大小
+/// @param label_table 整个asm源码中的标签表
 /// @param inst_total 整个程序的指令总数
 /// @param line_no 处理到的源码行
 /// @param out 输出 虚拟机指令
 /// @param err 输出 错误信息
 /// @return ERR_OK-成功 否则返回错误码
-static Err translate_line(String_View inst_line, const Label* labels, size_t label_count, size_t inst_total, size_t line_no, Inst* out, Asm_Error* err) {
+static Err translate_line(String_View inst_line, const Label_Table* label_table, size_t inst_total, size_t line_no, Inst* out, Asm_Error* err) {
     inst_line = sv_trim_left(inst_line);
     // 指令名
     String_View inst_name = sv_chop_by_delim(&inst_line, ' ');
@@ -122,13 +116,15 @@ static Err translate_line(String_View inst_line, const Label* labels, size_t lab
             asm_set_error(err, line_no, "instruction `%s` requires an operand", inst_type_as_cstr(type));
             return ERR_INVALID_PROGRAM;
         }
+        // 哈希表中拿到label名在数组中的脚标位置
+        size_t label_idx = 0;
+        int has_label = string_map_get(&label_table->index, operand_sv, &label_idx);
         int is_jump = type == INST_JMP || type == INST_JMP_IF;
         if (is_jump) {
             // 跳转操作数是裸地址 不装箱
-            size_t label_idx = find_label(labels, label_count, operand_sv);
-            if (label_idx < label_count) {
+            if (has_label) {
                 // jmp跳的标签
-                size_t addr = labels[label_idx].addr;
+                size_t addr = label_table->labels[label_idx].addr;
                 if (addr >= inst_total) {
                     asm_set_error(err, line_no, "jump target out of range");
                     return ERR_INVALID_PROGRAM;
@@ -157,7 +153,6 @@ static Err translate_line(String_View inst_line, const Label* labels, size_t lab
         } else if (type == INST_PUSH) {
             // PUSH操作数是NaN-boxing的Value位模式
             double d;
-            size_t label_idx = find_label(labels, label_count, operand_sv);
             if (sv_eq_ignore_case(operand_sv, cstr_as_string_view("true"))) {
                 // 操作数是布尔值 true
                 ret.operand = v_bool(true);
@@ -179,13 +174,13 @@ static Err translate_line(String_View inst_line, const Label* labels, size_t lab
                     return ERR_INVALID_PROGRAM;
                 }
                 ret.operand = v_int(iv);
-            } else if (label_idx < label_count) {
+            } else if (has_label) {
                 // 操作数是标签 引用地址构造成整数
-                if ((uint64_t)labels[label_idx].addr > (uint64_t)INT48_MAX) {
+                if ((uint64_t)label_table->labels[label_idx].addr > (uint64_t)INT48_MAX) {
                     asm_set_error(err, line_no, "label address out of 48-bit range");
                     return ERR_INVALID_PROGRAM;
                 }
-                ret.operand = v_int((int64_t)labels[label_idx].addr);
+                ret.operand = v_int((int64_t)label_table->labels[label_idx].addr);
             } else if (sv_to_double_checked(operand_sv, &d)) {
                 // 操作数是浮点数
                 ret.operand = v_double(d);
@@ -195,7 +190,6 @@ static Err translate_line(String_View inst_line, const Label* labels, size_t lab
             }
         } else {
             // DUP等指令的操作数是裸整数或标签地址
-            size_t label_idx = find_label(labels, label_count, operand_sv);
             if (sv_is_integer(operand_sv)) {
                 int64_t iv;
                 if (!sv_to_int64_checked(operand_sv, &iv)) {
@@ -207,8 +201,8 @@ static Err translate_line(String_View inst_line, const Label* labels, size_t lab
                     return ERR_INVALID_PROGRAM;
                 }
                 ret.operand = (Value)(uint64_t)iv;
-            } else if (label_idx < label_count) {
-                ret.operand = (Value)labels[label_idx].addr;
+            } else if (has_label) {
+                ret.operand = (Value)label_table->labels[label_idx].addr;
             } else {
                 asm_set_error(err, line_no, "undefined label `%.*s`", (int)operand_sv.count, operand_sv.data);
                 return ERR_INVALID_PROGRAM;
@@ -231,8 +225,9 @@ Err asm_translate(String_View source, Inst* program, size_t program_capacity, si
         return ERR_INVALID_PROGRAM;
     }
 
-    Label labels[LABEL_CAPACITY];
-    size_t label_count = 0;
+    Label_Table label_table = {0};
+    string_map_init(&label_table.index);
+    Err result = ERR_OK;
     size_t translated = 0;
     // 指令偏移 没有注释 没有label 纯代码中每个指令的offset
     size_t inst_count = 0;
@@ -257,20 +252,29 @@ Err asm_translate(String_View source, Inst* program, size_t program_capacity, si
                 // 代码行有标签
                 if (!label_name_is_valid(label)) {
                     asm_set_error(err, line_no, "invalid label name `%.*s`", (int)label.count, label.data);
-                    return ERR_INVALID_PROGRAM;
+                    result = ERR_INVALID_PROGRAM;
+                    goto cleanup;
                 }
-                if (find_label(labels, label_count, label) < label_count) {
+                if (string_map_get(&label_table.index, label, NULL)) {
                     // asm源码出现了标签重名情况
                     asm_set_error(err, line_no, "duplicate label `%.*s`", (int)label.count, label.data);
-                    return ERR_INVALID_PROGRAM;
+                    result = ERR_INVALID_PROGRAM;
+                    goto cleanup;
                 }
-                if (label_count >= LABEL_CAPACITY) {
+                if (label_table.label_count >= LABEL_CAPACITY) {
                     asm_set_error(err, line_no, "too many labels (max %d)", LABEL_CAPACITY);
-                    return ERR_PROGRAM_TOO_LARGE;
+                    result = ERR_PROGRAM_TOO_LARGE;
+                    goto cleanup;
                 }
-                labels[label_count].name = label;
-                labels[label_count].addr = inst_count;
-                label_count++;
+                size_t label_idx = label_table.label_count;
+                label_table.labels[label_idx].name = label;
+                label_table.labels[label_idx].addr = inst_count;
+                if (!string_map_put(&label_table.index, label, label_idx)) {
+                    asm_set_error(err, line_no, "out of memory while adding label");
+                    result = ERR_OUT_OF_MEMORY;
+                    goto cleanup;
+                }
+                label_table.label_count++;
             }
             if (inst.count > 0) {
                 // 指令位置更新
@@ -298,18 +302,24 @@ Err asm_translate(String_View source, Inst* program, size_t program_capacity, si
             }
             if (translated >= program_capacity) {
                 asm_set_error(err, line_no, "program capacity exceeded");
-                return ERR_PROGRAM_TOO_LARGE;
+                result = ERR_PROGRAM_TOO_LARGE;
+                goto cleanup;
             }
             Inst inst;
-            Err e = translate_line(rest, labels, label_count, inst_count, line_no, &inst, err);
+            Err e = translate_line(rest, &label_table, inst_count, line_no, &inst, err);
             if (e != ERR_OK) {
-                return e;
+                result = e;
+                goto cleanup;
             }
             program[translated++] = inst;
         }
     }
     *program_size = translated;
-    return ERR_OK;
+    result = ERR_OK;
+
+cleanup:
+    string_map_free(&label_table.index);
+    return result;
 }
 
 Err asm_translate_file(const char* file_path, Inst* program, size_t program_capacity, size_t* program_size, Asm_Error* err) {
