@@ -12,9 +12,10 @@ void print_usage(FILE* stream, const char* program_name) {
     fprintf(stream, "Usage: %s <input.asm> <output.vm>\n", program_name);
 }
 
-VM vm = {0};
+VM vm;
 
 int main(int argc, char** argv) {
+    vm_init(&vm);
     char* program_name = argv_shift(argv, argc);
     if (argc == 0) {
         print_usage(stderr, program_name);

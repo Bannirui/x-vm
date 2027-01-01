@@ -4,6 +4,16 @@
 #include <string.h>
 #include <stdlib.h>
 
+void vm_init(VM* vm) {
+    memset(vm, 0, sizeof(*vm));
+}
+
+void vm_reset(VM* vm) {
+    vm->stack_size = 0;
+    vm->ip = 0;
+    vm->halt = 0;
+}
+
 static void vm_dump_stack_value(FILE* stream, Value v) {
     value_print(stream, v);
 }
@@ -32,6 +42,7 @@ Err vm_load_program_from_memory(VM* vm, const Inst* program, size_t program_size
         memcpy(vm->program, program, sizeof(program[0]) * program_size);
     }
     vm->program_size = program_size;
+    vm_reset(vm);
     return ERR_OK;
 }
 
@@ -44,6 +55,8 @@ Err vm_load_program_from_file(VM* vm, const char* file_path) {
         return ERR_IO;
     }
     Err err = ERR_OK;
+    size_t count = 0;
+    Inst tmp[VM_PROGRAM_CAPACITY];
     if (fseek(f, 0, SEEK_END) < 0) {
         err = ERR_IO;
         goto cleanup;
@@ -57,7 +70,7 @@ Err vm_load_program_from_file(VM* vm, const char* file_path) {
         err = ERR_INVALID_PROGRAM;
         goto cleanup;
     }
-    size_t count = (size_t)m / sizeof(vm->program[0]);
+    count = (size_t)m / sizeof(vm->program[0]);
     if (count > VM_PROGRAM_CAPACITY) {
         err = ERR_PROGRAM_TOO_LARGE;
         goto cleanup;
@@ -66,7 +79,6 @@ Err vm_load_program_from_file(VM* vm, const char* file_path) {
         err = ERR_IO;
         goto cleanup;
     }
-    Inst tmp[VM_PROGRAM_CAPACITY];
     size_t got = fread(tmp, sizeof(tmp[0]), count, f);
     if (ferror(f)) {
         err = ERR_IO;
@@ -76,14 +88,17 @@ Err vm_load_program_from_file(VM* vm, const char* file_path) {
         err = ERR_INVALID_PROGRAM;
         goto cleanup;
     }
-    if (count > 0) {
-        memcpy(vm->program, tmp, sizeof(tmp[0]) * count);
-    }
-    vm->program_size = count;
 
 cleanup:
     if (fclose(f) != 0 && err == ERR_OK) {
         err = ERR_IO;
+    }
+    if (err == ERR_OK) {
+        if (count > 0) {
+            memcpy(vm->program, tmp, sizeof(tmp[0]) * count);
+        }
+        vm->program_size = count;
+        vm_reset(vm);
     }
     return err;
 }

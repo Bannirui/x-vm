@@ -13,9 +13,10 @@ void print_usage(FILE* stream, const char* program_name) {
     fprintf(stream, "Usage: %s -i <input.vm> [-l <limit>]\n", program_name);
 }
 
-VM vm = {0};
+VM vm;
 
 int main(int argc, char** argv) {
+    vm_init(&vm);
     char* program_name = argv_shift(argv, argc);
     const char* input_file_path = NULL;
     int limit = -1;

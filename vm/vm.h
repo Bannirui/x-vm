@@ -26,6 +26,12 @@ typedef struct VM {
     int halt;
 } VM;
 
+/// @brief 初始化VM到干净状态
+void vm_init(VM* vm);
+
+/// @brief 重置执行状态(清空操作数栈、ip、halt) 保留已加载程序
+void vm_reset(VM* vm);
+
 /// @brief 执行单条指令
 Err vm_execute_inst(VM* vm);
 
@@ -35,10 +41,10 @@ Err vm_execute_program(VM* vm, int limit);
 
 void vm_dump_stack(FILE* stream, const VM* vm);
 
-/// @brief 内存上机器码->vm
+/// @brief 内存上机器码->vm 加载成功后重置执行状态
 Err vm_load_program_from_memory(VM* vm, const Inst* program, size_t program_size);
 
-/// @brief 二进制机器码->vm机器码
+/// @brief 二进制机器码->vm机器码 加载成功后重置执行状态
 Err vm_load_program_from_file(VM* vm, const char* file_path);
 /// @brief vm机器码->二进制机器码
 Err vm_save_program_to_file(const VM* vm, const char* file_path);

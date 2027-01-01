@@ -19,9 +19,10 @@ static void print_lower(const char* s) {
     }
 }
 
-VM vm = {0};
+VM vm;
 
 int main(int argc, char** argv) {
+    vm_init(&vm);
     char* program_name = argv_shift(argv, argc);
     if (argc == 0) {
         print_usage(stderr, program_name);
