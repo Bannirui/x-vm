@@ -51,6 +51,26 @@ static String_View line_strip_comment(String_View line) {
     return sv_trim(sv_chop_by_delim(&line, '#'));
 }
 
+// 按任意空白字符切分token
+static String_View chop_whitespace(String_View* sv) {
+    size_t i = 0;
+    while (i < sv->count && !isspace((unsigned char)sv->data[i])) {
+        i++;
+    }
+    String_View ret = {
+        .count = i,
+        .data = sv->data,
+    };
+    if (i < sv->count) {
+        sv->count -= i + 1;
+        sv->data += i + 1;
+    } else {
+        sv->count -= i;
+        sv->data += i;
+    }
+    return ret;
+}
+
 /// @brief 校验asm汇编码中标签格式必须是字母 数字 下划线
 static int label_name_is_valid(String_View name) {
     if (name.count == 0) {
@@ -94,7 +114,7 @@ static int split_label(String_View line, String_View* label, String_View* rest) 
 static Err translate_line(String_View inst_line, const Label_Table* label_table, size_t inst_total, size_t line_no, Inst* out, Asm_Error* err) {
     inst_line = sv_trim_left(inst_line);
     // 指令名
-    String_View inst_name = sv_chop_by_delim(&inst_line, ' ');
+    String_View inst_name = chop_whitespace(&inst_line);
     // 根据指令名找到对应枚举
     Inst_Type type = INST_COUNT;
     for (int i = 0; i < INST_COUNT; ++i) {

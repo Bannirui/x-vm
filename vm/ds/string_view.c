@@ -136,8 +136,46 @@ int64_t sv_to_int64(String_View sv) {
     return out;
 }
 
+static int sv_is_decimal_float(String_View sv) {
+    size_t i = 0;
+    if (i < sv.count && (sv.data[i] == '+' || sv.data[i] == '-')) {
+        i++;
+    }
+    size_t int_digits = 0;
+    while (i < sv.count && isdigit((unsigned char)sv.data[i])) {
+        i++;
+        int_digits++;
+    }
+    size_t frac_digits = 0;
+    if (i < sv.count && sv.data[i] == '.') {
+        i++;
+        while (i < sv.count && isdigit((unsigned char)sv.data[i])) {
+            i++;
+            frac_digits++;
+        }
+    }
+    if (int_digits == 0 && frac_digits == 0) {
+        return 0;
+    }
+    if (i < sv.count && (sv.data[i] == 'e' || sv.data[i] == 'E')) {
+        i++;
+        if (i < sv.count && (sv.data[i] == '+' || sv.data[i] == '-')) {
+            i++;
+        }
+        size_t exp_digits = 0;
+        while (i < sv.count && isdigit((unsigned char)sv.data[i])) {
+            i++;
+            exp_digits++;
+        }
+        if (exp_digits == 0) {
+            return 0;
+        }
+    }
+    return i == sv.count;
+}
+
 int sv_to_double_checked(String_View sv, double* out) {
-    if (sv.count == 0 || sv.count >= 63) {
+    if (sv.count == 0 || sv.count >= 63 || !sv_is_decimal_float(sv)) {
         return 0;
     }
     char buf[64];
