@@ -157,11 +157,11 @@ int sv_to_double_checked(String_View sv, double* out) {
 }
 
 String_View sv_slurp_file(const char* file_path) {
-    FILE* f = fopen(file_path, "r");
+    FILE* f = fopen(file_path, "rb");
     if (f == NULL) {
-        fprintf(stderr, "ERROR: Could not open file: '%s': %s\n", file_path, strerror(errno));
-        exit(1);
+        return (String_View){0};
     }
+    char* buf = NULL;
     if (fseek(f, 0, SEEK_END) < 0) {
         goto read_fatal;
     }
@@ -172,12 +172,11 @@ String_View sv_slurp_file(const char* file_path) {
     if (fseek(f, 0, SEEK_SET) < 0) {
         goto read_fatal;
     }
-    char* buf = malloc((size_t)m + 1);
+    buf = malloc((size_t)m + 1);
     if (buf == NULL) {
-        fprintf(stderr, "ERROR: Could not malloc for file: %s\n", strerror(errno));
-        exit(1);
+        goto read_fatal;
     }
-    size_t n = fread(buf, 1, m, f);
+    size_t n = fread(buf, 1, (size_t)m, f);
     if (ferror(f)) {
         goto read_fatal;
     }
@@ -190,9 +189,14 @@ String_View sv_slurp_file(const char* file_path) {
 
 read_fatal: {
     int err = errno;
+    free(buf);
     fclose(f);
-    fprintf(stderr, "ERROR: Could not read file: '%s': %s\n", file_path, strerror(err));
-    exit(1);
+    errno = err;
+    return (String_View){0};
 }
+}
+
+void sv_free(String_View sv) {
+    free((void*)sv.data);
 }
 

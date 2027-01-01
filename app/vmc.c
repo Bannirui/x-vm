@@ -31,9 +31,22 @@ int main(int argc, char** argv) {
 
     const char* ouput_file_path = argv_shift(argv, argc);
 
-    vm.program_size = (uint64_t)asm_translate_file(input_file_path, vm.program, VM_PROGRAM_CAPACITY);
+    size_t program_size = 0;
+    Asm_Error asm_err = {0};
+    Err err = asm_translate_file(input_file_path, vm.program, VM_PROGRAM_CAPACITY, &program_size, &asm_err);
+    if (err != ERR_OK) {
+        if (asm_err.line > 0) {
+            fprintf(stderr, "ERROR: line %zu: %s\n", asm_err.line, asm_err.message);
+        } else if (asm_err.message[0] != '\0') {
+            fprintf(stderr, "ERROR: %s\n", asm_err.message);
+        } else {
+            fprintf(stderr, "ERROR: %s\n", err_as_cstr(err));
+        }
+        return 1;
+    }
+    vm.program_size = (uint64_t)program_size;
 
-    Err err = vm_save_program_to_file(&vm, ouput_file_path);
+    err = vm_save_program_to_file(&vm, ouput_file_path);
     if (err != ERR_OK) {
         fprintf(stderr, "ERROR: Could not save '%s': %s\n", ouput_file_path, err_as_cstr(err));
         return 1;

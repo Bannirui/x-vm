@@ -29,4 +29,7 @@ int sv_to_double_checked(String_View sv, double* out);
 
 /// @brief 读取文件
 /// @param file_path 文件路径
+/// @return 成功时data指向堆缓冲区(需sv_free)；失败时data==NULL且保留errno
 String_View sv_slurp_file(const char* file_path);
+/// @brief 释放 sv_slurp_file 返回的缓冲区
+void sv_free(String_View sv);
