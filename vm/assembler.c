@@ -74,8 +74,9 @@ static size_t find_label(const Label* labels, size_t label_count, String_View na
 /// @param labels 整个asm源码中的标签表
 /// @param label_count 标签表大小
 /// @param line_no 处理到的源码行
+/// @param inst_total 整个程序的指令总数
 /// @return 虚拟机指令
-static Inst translate_line(String_View inst_line, const Label* labels, size_t label_count, size_t line_no) {
+static Inst translate_line(String_View inst_line, const Label* labels, size_t label_count, size_t inst_total, size_t line_no) {
     inst_line = sv_trim_left(inst_line);
     // 指令名
     String_View inst_name = sv_chop_by_delim(&inst_line, ' ');
@@ -106,10 +107,28 @@ static Inst translate_line(String_View inst_line, const Label* labels, size_t la
             size_t label_idx = find_label(labels, label_count, operand_sv);
             if (label_idx < label_count) {
                 // jmp跳的标签
-                ret.operand = (Value)labels[label_idx].addr;
+                size_t addr = labels[label_idx].addr;
+                if (addr >= inst_total) {
+                    fprintf(stderr, "ERROR: line %zu: jump target out of range\n", line_no);
+                    exit(1);
+                }
+                ret.operand = (Value)addr;
             } else if (sv_is_integer(operand_sv)) {
                 // jmp跳的地址
-                ret.operand = (Value)sv_to_int64(operand_sv);
+                int64_t addr;
+                if (!sv_to_int64_checked(operand_sv, &addr)) {
+                    fprintf(stderr, "ERROR: line %zu: integer out of range `%.*s`\n", line_no, (int)operand_sv.count, operand_sv.data);
+                    exit(1);
+                }
+                if (addr < 0) {
+                    fprintf(stderr, "ERROR: line %zu: jump target must be non-negative `%.*s`\n", line_no, (int)operand_sv.count, operand_sv.data);
+                    exit(1);
+                }
+                if ((uint64_t)addr >= (uint64_t)inst_total) {
+                    fprintf(stderr, "ERROR: line %zu: jump target out of range `%.*s`\n", line_no, (int)operand_sv.count, operand_sv.data);
+                    exit(1);
+                }
+                ret.operand = (Value)(uint64_t)addr;
             } else {
                 fprintf(stderr, "ERROR: line %zu: undefined label `%.*s`\n", line_no, (int)operand_sv.count, operand_sv.data);
                 exit(1);
@@ -129,9 +148,22 @@ static Inst translate_line(String_View inst_line, const Label* labels, size_t la
                 ret.operand = v_null();
             } else if (sv_is_integer(operand_sv)) {
                 // 操作数是整数
-                ret.operand = v_int(sv_to_int64(operand_sv));
+                int64_t iv;
+                if (!sv_to_int64_checked(operand_sv, &iv)) {
+                    fprintf(stderr, "ERROR: line %zu: integer out of range `%.*s`\n", line_no, (int)operand_sv.count, operand_sv.data);
+                    exit(1);
+                }
+                if (iv < INT48_MIN || iv > INT48_MAX) {
+                    fprintf(stderr, "ERROR: line %zu: integer out of 48-bit range `%.*s`\n", line_no, (int)operand_sv.count, operand_sv.data);
+                    exit(1);
+                }
+                ret.operand = v_int(iv);
             } else if (label_idx < label_count) {
                 // 操作数是标签 引用地址构造成整数
+                if ((uint64_t)labels[label_idx].addr > (uint64_t)INT48_MAX) {
+                    fprintf(stderr, "ERROR: line %zu: label address out of 48-bit range\n", line_no);
+                    exit(1);
+                }
                 ret.operand = v_int((int64_t)labels[label_idx].addr);
             } else if (sv_to_double_checked(operand_sv, &d)) {
                 // 操作数是浮点数
@@ -143,10 +175,19 @@ static Inst translate_line(String_View inst_line, const Label* labels, size_t la
         } else {
             // DUP等指令的操作数是裸整数或标签地址
             size_t label_idx = find_label(labels, label_count, operand_sv);
-            if (label_idx < label_count && !sv_is_integer(operand_sv)) {
+            if (sv_is_integer(operand_sv)) {
+                int64_t iv;
+                if (!sv_to_int64_checked(operand_sv, &iv)) {
+                    fprintf(stderr, "ERROR: line %zu: integer out of range `%.*s`\n", line_no, (int)operand_sv.count, operand_sv.data);
+                    exit(1);
+                }
+                if (iv < 0) {
+                    fprintf(stderr, "ERROR: line %zu: operand must be non-negative `%.*s`\n", line_no, (int)operand_sv.count, operand_sv.data);
+                    exit(1);
+                }
+                ret.operand = (Value)(uint64_t)iv;
+            } else if (label_idx < label_count) {
                 ret.operand = (Value)labels[label_idx].addr;
-            } else if (sv_is_integer(operand_sv)) {
-                ret.operand = (Value)sv_to_int64(operand_sv);
             } else {
                 fprintf(stderr, "ERROR: line %zu: undefined label `%.*s`\n", line_no, (int)operand_sv.count, operand_sv.data);
                 exit(1);
@@ -160,13 +201,13 @@ size_t asm_translate(String_View source, Inst* program, size_t program_capacity)
     Label labels[LABEL_CAPACITY];
     size_t label_count = 0;
     size_t program_size = 0;
+    // 指令偏移 没有注释 没有label 纯代码中每个指令的offset
+    size_t inst_count = 0;
 
     // 第一遍扫描asm源码 收集label标签及对应的指令地址
     {
         String_View lines = source;
         size_t line_no = 0;
-        // 指令偏移 没有注释 没有label 纯代码中每个指令的offset
-        size_t inst_count = 0;
         while (lines.count > 0) {
             line_no++;
             // 纯代码 删除了注释
@@ -223,7 +264,7 @@ size_t asm_translate(String_View source, Inst* program, size_t program_capacity)
                 fprintf(stderr, "ERROR: line %zu: program capacity exceeded\n", line_no);
                 exit(1);
             }
-            program[program_size++] = translate_line(rest, labels, label_count, line_no);
+            program[program_size++] = translate_line(rest, labels, label_count, inst_count, line_no);
         }
     }
     return program_size;

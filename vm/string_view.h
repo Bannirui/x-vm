@@ -19,6 +19,9 @@ int sv_eq_ignore_case(String_View a, String_View b);
 /// @param sv 判断字符串是不是整数(可带正负号)
 /// @return 1-表示整数
 int sv_is_integer(String_View sv);
+/// @brief 解析整数，必须完整消费且不溢出
+/// @return 1-成功，0-失败
+int sv_to_int64_checked(String_View sv, int64_t* out);
 int64_t sv_to_int64(String_View sv);
 /// @brief 尝试把字符串解析为浮点数 必须完整消费
 /// @return 1-成功，0-失败

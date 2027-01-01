@@ -97,20 +97,43 @@ int sv_is_integer(String_View sv) {
     return 1;
 }
 
-int64_t sv_to_int64(String_View sv) {
-    int sign = 1;
+int sv_to_int64_checked(String_View sv, int64_t* out) {
+    if (!sv_is_integer(sv)) {
+        return 0;
+    }
     size_t i = 0;
-    if (sv.count > 0 && (sv.data[0] == '-' || sv.data[0] == '+')) {
-        if (sv.data[0] == '-') {
-            sign = -1;
-        }
+    int neg = 0;
+    if (sv.data[0] == '-' || sv.data[0] == '+') {
+        neg = sv.data[0] == '-';
         i = 1;
     }
-    int64_t ret = 0;
-    for (; i < sv.count && isdigit((unsigned char)sv.data[i]); ++i) {
-        ret = ret * 10 + (sv.data[i] - '0');
+    uint64_t limit = neg ? (uint64_t)INT64_MAX + 1 : (uint64_t)INT64_MAX;
+    uint64_t acc = 0;
+    for (; i < sv.count; ++i) {
+        unsigned digit = (unsigned)(sv.data[i] - '0');
+        if (acc > (limit - digit) / 10) {
+            return 0;
+        }
+        acc = acc * 10 + digit;
     }
-    return sign * ret;
+    if (neg) {
+        if (acc == (uint64_t)INT64_MAX + 1) {
+            *out = INT64_MIN;
+        } else {
+            *out = -(int64_t)acc;
+        }
+    } else {
+        *out = (int64_t)acc;
+    }
+    return 1;
+}
+
+int64_t sv_to_int64(String_View sv) {
+    int64_t out = 0;
+    if (!sv_to_int64_checked(sv, &out)) {
+        return 0;
+    }
+    return out;
 }
 
 int sv_to_double_checked(String_View sv, double* out) {
