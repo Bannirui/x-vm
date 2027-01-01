@@ -1,8 +1,22 @@
 #include "value.h"
 
+#include <ctype.h>
+
 void value_print(FILE* stream, Value v) {
     if (v_is_double(v)) {
-        fprintf(stream, "%g", v_as_double(v));
+        char buf[64];
+        snprintf(buf, sizeof(buf), "%.17g", v_as_double(v));
+        int needs_decimal = 1;
+        for (const char* p = buf; *p != '\0'; ++p) {
+            if (*p == '.' || isalpha((unsigned char)*p)) {
+                needs_decimal = 0;
+                break;
+            }
+        }
+        fputs(buf, stream);
+        if (needs_decimal) {
+            fputs(".0", stream);
+        }
     } else if (v_is_int(v)) {
         fprintf(stream, "%lld", (long long)v_as_int(v));
     } else if (v_is_bool(v)) {

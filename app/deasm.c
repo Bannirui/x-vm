@@ -54,7 +54,7 @@ int main(int argc, char** argv) {
                 putchar(' ');
                 value_print(stdout, vm.program[i].operand);
             } else {
-                printf(" %llu", (unsigned long long)vm.program[i].operand);
+                printf(" %lld", (long long)(int64_t)vm.program[i].operand);
             }
         }
         putchar('\n');
