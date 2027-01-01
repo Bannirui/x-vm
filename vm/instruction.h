@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ds/string_view.h"
 #include "value.h"
 
 // 列表宏
@@ -38,3 +39,7 @@ typedef struct Inst {
 
 const char* inst_type_as_cstr(Inst_Type type);
 int inst_type_has_operand(Inst_Type type);
+
+/// @brief 按名称忽略大小写查找指令类型
+/// @return 找到返回对应类型 未找到返回 INST_COUNT
+Inst_Type inst_type_from_sv_ignore_case(String_View name);

@@ -116,13 +116,7 @@ static Err translate_line(String_View inst_line, const Label_Table* label_table,
     // 指令名
     String_View inst_name = chop_whitespace(&inst_line);
     // 根据指令名找到对应枚举
-    Inst_Type type = INST_COUNT;
-    for (int i = 0; i < INST_COUNT; ++i) {
-        if (sv_eq_ignore_case(inst_name, cstr_as_string_view(inst_type_as_cstr(i)))) {
-            type = (Inst_Type)i;
-            break;
-        }
-    }
+    Inst_Type type = inst_type_from_sv_ignore_case(inst_name);
     if (type == INST_COUNT) {
         asm_set_error(err, line_no, "unknown instruction `%.*s`", (int)inst_name.count, inst_name.data);
         return ERR_INVALID_PROGRAM;

@@ -2,27 +2,48 @@
 
 #include <stddef.h>
 
+typedef struct {
+    const char* name;
+    size_t name_count;
+    int has_operand;
+} Inst_Info;
+
+static const Inst_Info inst_infos[INST_COUNT] = {
+#define X(id, name, has_operand) [id] = { name, sizeof(name) - 1, has_operand },
+    INST_TYPES(X)
+#undef X
+};
+
+_Static_assert(sizeof(inst_infos) / sizeof(inst_infos[0]) == INST_COUNT,
+               "instruction info table must cover every instruction");
+
 // 指令序列化
 const char* inst_type_as_cstr(Inst_Type type) {
-    static const char* const names[INST_COUNT] = {
-#define X(id, name, has_operand) [id] = name,
-        INST_TYPES(X)
-#undef X
-    };
-    if ((unsigned)type >= INST_COUNT || names[type] == NULL) {
+    if ((unsigned)type >= INST_COUNT || inst_infos[type].name == NULL) {
         return "UNKNOWN";
     }
-    return names[type];
+    return inst_infos[type].name;
 }
 
 int inst_type_has_operand(Inst_Type type) {
-    static const int has_operand[INST_COUNT] = {
-#define X(id, name, has_operand) [id] = has_operand,
-        INST_TYPES(X)
-#undef X
-    };
     if ((unsigned)type >= INST_COUNT) {
         return 0;
     }
-    return has_operand[type];
+    return inst_infos[type].has_operand;
+}
+
+Inst_Type inst_type_from_sv_ignore_case(String_View name) {
+    for (int i = 0; i < INST_COUNT; ++i) {
+        if (name.count != inst_infos[i].name_count) {
+            continue;
+        }
+        String_View candidate = {
+            .count = inst_infos[i].name_count,
+            .data = inst_infos[i].name,
+        };
+        if (sv_eq_ignore_case(name, candidate)) {
+            return (Inst_Type)i;
+        }
+    }
+    return INST_COUNT;
 }
