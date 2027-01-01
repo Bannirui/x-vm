@@ -2,10 +2,6 @@
 
 #include "value.h"
 
-#include <stdint.h>
-
-typedef int64_t Word;
-
 // 列表宏
 // X表示宏 对每条指令做什么
 // 指令代码(从0开始) 指令序列化(实际不分大小写) 指令需不需要操作数

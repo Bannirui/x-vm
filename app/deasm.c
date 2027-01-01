@@ -40,7 +40,7 @@ int main(int argc, char** argv) {
                 putchar(' ');
                 value_print(stdout, vm.program[i].operand);
             } else {
-                printf(" %lld", (long long)(Word)vm.program[i].operand);
+                printf(" %llu", (unsigned long long)vm.program[i].operand);
             }
         }
         putchar('\n');

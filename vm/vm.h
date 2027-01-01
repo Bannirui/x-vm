@@ -13,14 +13,14 @@
 typedef struct VM {
     // 操作数栈
     Value stack[VM_STACK_CAPACITY];
-    Word stack_size;
+    uint64_t stack_size;
 
     // 指令数组
     Inst program[VM_PROGRAM_CAPACITY];
     // 数组有多少个元素
-    Word program_size;
+    uint64_t program_size;
     // 指令地址 也就是指令数组脚标
-    Word ip;
+    uint64_t ip;
 
     // 标识挂起状态
     int halt;

@@ -31,7 +31,7 @@ int main(int argc, char** argv) {
 
     const char* ouput_file_path = argv_shift(argv, argc);
 
-    vm.program_size = (Word)asm_translate_file(input_file_path, vm.program, VM_PROGRAM_CAPACITY);
+    vm.program_size = (uint64_t)asm_translate_file(input_file_path, vm.program, VM_PROGRAM_CAPACITY);
 
     vm_save_program_to_file(&vm, ouput_file_path);
 

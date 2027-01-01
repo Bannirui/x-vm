@@ -18,7 +18,7 @@ void vm_dump_stack(FILE* stream, const VM* vm) {
         fprintf(stream, "  [empty]\n");
         return;
     }
-    for (Word i = 0; i < vm->stack_size; ++i) {
+    for (uint64_t i = 0; i < vm->stack_size; ++i) {
         fprintf(stream, "  ");
         vm_dump_stack_value(stream, vm->stack[i]);
         fputc('\n', stream);
@@ -94,7 +94,7 @@ static const Inst_Handler handlers[INST_COUNT] = {
 };
 
 Err vm_execute_inst(VM* vm) {
-    if (vm->ip < 0 || vm->ip >= vm->program_size) {
+    if (vm->ip >= vm->program_size) {
         return ERR_ILLEGAL_INST;
     }
     Inst inst = vm->program[vm->ip];
@@ -289,8 +289,11 @@ static Err exec_INST_DIV(VM* vm, Inst inst) {
 }
 
 static Err exec_INST_JMP(VM* vm, Inst inst) {
-    // 跳到指令数组中哪个指令
-    vm->ip = (Word)inst.operand;
+    // 跳到指令数组中哪个指令 operand为裸目标地址 与program_size同为无符号 单次比较即完成越界检查
+    if (inst.operand >= vm->program_size) {
+        return ERR_ILLEGAL_INST_ACCESS;
+    }
+    vm->ip = inst.operand;
     return ERR_OK;
 }
 
@@ -302,7 +305,7 @@ static Err exec_INST_JMP_IF(VM* vm, Inst inst) {
     if (value_truthy(vm->stack[vm->stack_size - 1])) {
         // 操作数栈顶真 进行跳转
         vm->stack_size -= 1;
-        vm->ip = (Word)inst.operand;
+        vm->ip = inst.operand;
     } else {
         // 不跳转 顺序执行
         vm->ip += 1;
@@ -362,10 +365,7 @@ static Err exec_INST_DUP(VM* vm, Inst inst) {
     if (vm->stack_size >= VM_STACK_CAPACITY) {
         return ERR_STACK_OVERFLOW;
     }
-    Word offset = (Word)inst.operand;
-    if (offset < 0) {
-        return ERR_ILLEGAL_OPERAND;
-    }
+    uint64_t offset = inst.operand;
     if (offset >= vm->stack_size) {
         return ERR_STACK_UNDERFLOW;
     }
