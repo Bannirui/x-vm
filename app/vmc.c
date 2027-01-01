@@ -1,5 +1,6 @@
 /// a compiler for vm, is responsible for the translation from asm to vm instruction
 
+#include "assembler.h"
 #include "vm.h"
 
 #include <assert.h>
@@ -30,7 +31,7 @@ int main(int argc, char** argv) {
 
     const char* ouput_file_path = argv_shift(argv, argc);
 
-    vm_load_program_from_asm(&vm, input_file_path);
+    vm.program_size = (Word)asm_translate_file(input_file_path, vm.program, VM_PROGRAM_CAPACITY);
 
     vm_save_program_to_file(&vm, ouput_file_path);
 

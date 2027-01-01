@@ -187,3 +187,8 @@ size_t asm_translate(String_View source, Inst* program, size_t program_capacity)
     }
     return program_size;
 }
+
+size_t asm_translate_file(const char* file_path, Inst* program, size_t program_capacity) {
+    String_View source = sv_slurp_file(file_path);
+    return asm_translate(source, program, program_capacity);
+}

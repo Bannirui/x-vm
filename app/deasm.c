@@ -1,3 +1,4 @@
+#include "instruction.h"
 #include "vm.h"
 
 #include <assert.h>

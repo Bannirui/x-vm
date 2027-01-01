@@ -1,8 +1,5 @@
 #include "vm.h"
 
-#include "assembler.h"
-#include "string_view.h"
-
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -251,9 +248,4 @@ static Err exec_INST_DUP(VM* vm, Inst inst) {
     vm->stack_size++;
     vm->ip++;
     return ERR_OK;
-}
-
-void vm_load_program_from_asm(VM* vm, const char* file_path) {
-    String_View source = sv_slurp_file(file_path);
-    vm->program_size = (Word)asm_translate(source, vm->program, VM_PROGRAM_CAPACITY);
 }

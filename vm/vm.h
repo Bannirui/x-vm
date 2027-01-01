@@ -42,6 +42,3 @@ void vm_load_program_from_memory(VM* vm, Inst* program, size_t program_size);
 void vm_load_program_from_file(VM* vm, const char* file_path);
 /// @brief vm机器码->二进制机器码
 void vm_save_program_to_file(const VM* vm, const char* file_path);
-
-/// @brief 汇编->vm机器码
-void vm_load_program_from_asm(VM* vm, const char* file_path);

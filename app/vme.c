@@ -1,5 +1,6 @@
 /// An emulator for vm, load vm instruction and execute
 
+#include "err.h"
 #include "vm.h"
 
 #include <assert.h>
