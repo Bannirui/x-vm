@@ -4,10 +4,12 @@
 
 void value_print(FILE* stream, Value v) {
     if (v_is_double(v)) {
+        // 缓存需要格式化的字符串
         char buf[64];
         snprintf(buf, sizeof(buf), "%.17g", v_as_double(v));
         int needs_decimal = 1;
         for (const char* p = buf; *p != '\0'; ++p) {
+            // 检查格式化字符串有没有小数点 没有小数点再补全.0
             if (*p == '.' || isalpha((unsigned char)*p)) {
                 needs_decimal = 0;
                 break;
