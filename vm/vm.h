@@ -6,13 +6,11 @@
 #include <stddef.h>
 #include <stdio.h>
 
-typedef struct String_View String_View;
-
 #define VM_STACK_CAPACITY 1024
 // vm接收的指令条数上限
 #define VM_PROGRAM_CAPACITY 1024
 
-typedef struct {
+typedef struct VM {
     // 操作数栈
     Word stack[VM_STACK_CAPACITY];
     Word stack_size;
@@ -36,11 +34,14 @@ Err vm_execute_inst(VM* vm);
 Err vm_execute_program(VM* vm, int limit);
 
 void vm_dump_stack(FILE* stream, const VM* vm);
+
+/// @brief 内存上机器码->vm
 void vm_load_program_from_memory(VM* vm, Inst* program, size_t program_size);
 
-/// @brief 从文件中加载程序指令
+/// @brief 二进制机器码->vm机器码
 void vm_load_program_from_file(VM* vm, const char* file_path);
-
-/// @param file_path 写到什么文件
+/// @brief vm机器码->二进制机器码
 void vm_save_program_to_file(const VM* vm, const char* file_path);
-void vm_translate_asm(VM* vm, String_View source);
+
+/// @brief 汇编->vm机器码
+void vm_load_program_from_asm(VM* vm, const char* file_path);

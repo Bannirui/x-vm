@@ -30,7 +30,7 @@ typedef enum {
     INST_COUNT
 } Inst_Type;
 
-typedef struct {
+typedef struct Inst {
     Inst_Type type;
     Word operand;
 } Inst;

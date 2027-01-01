@@ -1,6 +1,5 @@
 /// a compiler for vm, is responsible for the translation from asm to vm instruction
 
-#include "string_view.h"
 #include "vm.h"
 
 #include <assert.h>
@@ -31,8 +30,8 @@ int main(int argc, char** argv) {
 
     const char* ouput_file_path = argv_shift(argv, argc);
 
-    String_View source = sv_slurp_file(input_file_path);
-    vm_translate_asm(&vm, source);
+    vm_load_program_from_asm(&vm, input_file_path);
+
     vm_save_program_to_file(&vm, ouput_file_path);
 
     return 0;
