@@ -249,6 +249,18 @@ static Err exec_INST_SWAP(VM* vm, Inst inst) {
     return ERR_OK;
 }
 
+static Err exec_INST_NOT(VM* vm, Inst inst) {
+    (void)inst;
+    if (vm->stack_size < 1) {
+        return ERR_STACK_UNDERFLOW;
+    }
+    Value v = vm->stack[vm->stack_size - 1];
+    vm->stack[vm->stack_size - 1] = v_bool(!value_truthy(v));
+
+    vm->ip++;
+    return ERR_OK;
+}
+
 /// @brief 执行指令寄存器指向的程序指令
 Err vm_execute_inst(VM* vm) {
     if (vm->ip >= vm->program_size) {

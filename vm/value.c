@@ -53,7 +53,7 @@ int value_is_number(Value v) {
 int value_truthy(Value v) {
     if (v_is_double(v)) {
         double d = v_as_double(v);
-        return d != 0.0 && d == d;  // NaN 为假
+        return d != 0.0 && d == d;  // NaN为假
     }
     if (v_is_int(v)) {
         return v_as_int(v) != 0;

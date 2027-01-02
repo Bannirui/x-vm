@@ -19,20 +19,21 @@ typedef enum {
 // 列表宏
 // X表示宏 对每条指令做什么
 // 指令代码(从0开始) 指令序列化(实际不分大小写) 指令操作数语义类型
-#define INST_TYPES(X)                                \
-    X(INST_NOP, "nop", OPERAND_NONE)                 \
-    X(INST_PUSH, "push", OPERAND_VALUE)              \
-    X(INST_PLUS, "plus", OPERAND_NONE)               \
-    X(INST_MINUS, "minus", OPERAND_NONE)             \
-    X(INST_MULT, "mult", OPERAND_NONE)               \
-    X(INST_DIV, "div", OPERAND_NONE)                 \
-    X(INST_JMP, "jmp", OPERAND_JUMP_TARGET)          \
-    X(INST_JMP_IF, "jmp_if", OPERAND_JUMP_TARGET)    \
-    X(INST_EQ, "eq", OPERAND_NONE)                   \
-    X(INST_HALT, "halt", OPERAND_NONE)               \
-    X(INST_PRINT_DEBUG, "print_debug", OPERAND_NONE) \
-    X(INST_DUP, "dup", OPERAND_STACK_OFFSET)         \
-    X(INST_SWAP, "swap", OPERAND_NONE)
+#define INST_TYPES(X)                                                                 \
+    X(INST_NOP, "nop", OPERAND_NONE) /* 空操作 */                                  \
+    X(INST_PUSH, "push", OPERAND_VALUE) /* 元素入栈 */                            \
+    X(INST_PLUS, "plus", OPERAND_NONE) /* 操作数栈顶元素求和 */              \
+    X(INST_MINUS, "minus", OPERAND_NONE) /* 操作数栈顶元素求差 */            \
+    X(INST_MULT, "mult", OPERAND_NONE) /* 操作数栈顶元素乘积 */              \
+    X(INST_DIV, "div", OPERAND_NONE) /* 操作数栈顶元素求商 */                \
+    X(INST_JMP, "jmp", OPERAND_JUMP_TARGET) /* 指令跳转 */                        \
+    X(INST_JMP_IF, "jmp_if", OPERAND_JUMP_TARGET) /* 根据栈顶元素值 跳转 */  \
+    X(INST_EQ, "eq", OPERAND_NONE) /* 比较栈顶两个元素 结果入栈 */        \
+    X(INST_HALT, "halt", OPERAND_NONE) /* 停机 */                                   \
+    X(INST_PRINT_DEBUG, "print_debug", OPERAND_NONE) /* 栈顶元素出栈 打印 */  \
+    X(INST_DUP, "dup", OPERAND_STACK_OFFSET) /* 栈元素复制 指定栈顶偏移 */ \
+    X(INST_SWAP, "swap", OPERAND_NONE) /* 交换栈顶两个元素位置 */           \
+    X(INST_NOT, "not", OPERAND_NONE) /* 栈顶元素求非 */
 
 // 指令枚举
 typedef enum {
