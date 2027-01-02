@@ -11,11 +11,13 @@ typedef struct {
     size_t name_count;
     // 指令操作数的语义类型
     Operand_Kind operand_kind;
+    // 指令的作用描述
+    const char* desc;
 } Inst_Info;
 
 // 直接用数组脚标(枚举值)检索
 static const Inst_Info inst_infos[INST_COUNT] = {
-#define X(id, name, operand_kind) [id] = {name, sizeof(name) - 1, operand_kind},
+#define X(id, name, operand_kind, desc) [id] = {name, sizeof(name) - 1, operand_kind, desc},
     INST_TYPES(X)
 #undef X
 };
@@ -35,6 +37,13 @@ Operand_Kind inst_type_operand_kind(Inst_Type type) {
         return OPERAND_COUNT;
     }
     return inst_infos[type].operand_kind;
+}
+
+const char* inst_type_desc(Inst_Type type) {
+    if ((unsigned)type >= INST_COUNT || inst_infos[type].desc == NULL) {
+        return "";
+    }
+    return inst_infos[type].desc;
 }
 
 Inst_Type inst_type_from_sv_ignore_case(String_View name) {

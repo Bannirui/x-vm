@@ -57,6 +57,10 @@ int main(int argc, char** argv) {
             printf(" %lld", (long long)(int64_t)vm.program[i].operand);
             break;
         }
+        const char* desc = inst_type_desc(vm.program[i].type);
+        if (desc[0] != '\0') {
+            printf("\t# %s", desc);
+        }
         putchar('\n');
     }
 

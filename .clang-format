@@ -1,7 +1,6 @@
 # .clang-format
 
 BasedOnStyle: Google
-# Google默认为2 这里改为4更通用
 IndentWidth: 4
 TabWidth: 4
 # 使用空格代替Tab 跨平台不容易出问题
@@ -13,10 +12,14 @@ ColumnLimit: 120
 AllowShortIfStatementsOnASingleLine: true
 # 函数
 AllowShortFunctionsOnASingleLine: Empty
-# lambda None=避免被压缩 避免宏被压缩 Inline=可能会被压缩
+# lambda
+# None=避免被压缩 避免宏被压缩
+# Inline=可能会被压缩
 AllowShortLambdasOnASingleLine: None
 
-# 大括号换行风格 Attach=K&R大括号不换行风格 Allman=大括号换行风格
+# 大括号换行风格
+# Attach=K&R大括号不换行风格
+# Allman=大括号换行风格
 BreakBeforeBraces: Attach
 # 指针和引用符号
 # left=int* ptr
@@ -82,6 +85,9 @@ IndentPPDirectives: BeforeHash
 # 宏内部是否缩进
 IndentWrappedFunctionNames: false
 # 多行宏的反斜杠对齐
+# Left-紧凑表格状
+# Right-统一到行宽边界
+# DontAligh-完全手动对齐
 AlignEscapedNewlines: Left
 # 允许宏内保持结构
 AllowShortBlocksOnASingleLine: Never

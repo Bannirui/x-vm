@@ -271,8 +271,8 @@ Err vm_execute_inst(VM* vm) {
         return ERR_ILLEGAL_INST;
     }
     switch (inst.type) {
-#define X(id, name, operand_kind) \
-    case id:                      \
+#define X(id, name, operand_kind, desc) \
+    case id:                            \
         return exec_##id(vm, inst);
         INST_TYPES(X)
 #undef X
