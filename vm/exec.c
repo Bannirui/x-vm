@@ -219,15 +219,19 @@ static Err exec_INST_PRINT_DEBUG(VM* vm, Inst inst) {
 /// 现在栈顶是在f 指定复制距离=1 就是把e复制
 /// [a b c d e f e]
 static Err exec_INST_DUP(VM* vm, Inst inst) {
-    uint64_t offset = inst.operand;
-    if (offset >= vm->stack_size) {
-        return ERR_STACK_UNDERFLOW;
-    }
     if (vm->stack_size >= VM_STACK_CAPACITY) {
         return ERR_STACK_OVERFLOW;
     }
+    // dup指令操作数是裸数
+    uint64_t offset = inst.operand;
+    // 防止溢出
+    if (offset >= vm->stack_size) {
+        return ERR_STACK_UNDERFLOW;
+    }
+    // 要复制的栈元素位置
+    uint64_t src_offset = vm->stack_size - 1 - offset;
     // 元素复制到栈顶
-    vm->stack[vm->stack_size] = vm->stack[vm->stack_size - 1 - offset];
+    vm->stack[vm->stack_size] = vm->stack[src_offset];
     vm->stack_size++;
 
     vm->ip++;
