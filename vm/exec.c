@@ -167,7 +167,7 @@ static Err exec_INST_JMP_IF(VM* vm, Inst inst) {
     return ERR_OK;
 }
 
-/// @brief 比较操作数栈顶两个元素 比较结果放到栈上
+/// @brief 比较操作数栈顶两个元素 == 比较结果放到栈上
 static Err exec_INST_EQ(VM* vm, Inst inst) {
     (void)inst;
     if (vm->stack_size < 2) {
@@ -189,6 +189,46 @@ static Err exec_INST_EQ(VM* vm, Inst inst) {
 
     vm->ip++;
     return ERR_OK;
+}
+
+/// @brief 对栈顶两个数值做比较 结果放到栈上
+/// @param cmp比较函数 参数顺序为a b 对应栈底方向a 栈顶方向b
+static Err exec_cmp_number(VM* vm, Inst inst, int (*cmp)(double, double)) {
+    (void)inst;
+    if (vm->stack_size < 2) {
+        return ERR_STACK_UNDERFLOW;
+    }
+    Value a = vm->stack[vm->stack_size - 2];
+    Value b = vm->stack[vm->stack_size - 1];
+    if (!value_is_number(a) || !value_is_number(b)) {
+        return ERR_TYPE_ERROR;
+    }
+    double da, db;
+    value_to_number(a, &da);
+    value_to_number(b, &db);
+    vm->stack[vm->stack_size - 2] = v_bool(cmp(da, db));
+    vm->stack_size--;
+
+    vm->ip++;
+    return ERR_OK;
+}
+
+static int cmp_ge(double a, double b) {
+    return a >= b;
+}
+
+static int cmp_le(double a, double b) {
+    return a <= b;
+}
+
+/// @brief 比较操作数栈顶两个元素 >= 比较结果放到栈上
+static Err exec_INST_GE(VM* vm, Inst inst) {
+    return exec_cmp_number(vm, inst, cmp_ge);
+}
+
+/// @brief 比较操作数栈顶两个元素 <= 比较结果放到栈上
+static Err exec_INST_LE(VM* vm, Inst inst) {
+    return exec_cmp_number(vm, inst, cmp_le);
 }
 
 /// @brief 停机

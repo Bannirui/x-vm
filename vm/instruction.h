@@ -19,6 +19,7 @@ typedef enum {
 // 列表宏
 // X表示宏 对每条指令做什么
 // 指令代码(从0开始) 指令序列化(实际不分大小写) 指令操作数语义类型 指令描述
+// 凡是涉及两个元素的操作 栈底|a b 都是a操作b的顺序 a-b a+b a*b a/b a>=b...
 #define INST_TYPES(X)                                                     \
     X(INST_NOP, "nop", OPERAND_NONE, "空操作")                            \
     X(INST_PUSH, "push", OPERAND_VALUE, "元素入栈")                       \
@@ -28,7 +29,9 @@ typedef enum {
     X(INST_DIV, "div", OPERAND_NONE, "操作数栈顶元素求商")                \
     X(INST_JMP, "jmp", OPERAND_JUMP_TARGET, "指令跳转")                   \
     X(INST_JMP_IF, "jmp_if", OPERAND_JUMP_TARGET, "根据栈顶元素值 跳转")  \
-    X(INST_EQ, "eq", OPERAND_NONE, "比较栈顶两个元素 结果入栈")           \
+    X(INST_EQ, "eq", OPERAND_NONE, "比较栈顶两个元素== 结果入栈")         \
+    X(INST_GE, "ge", OPERAND_NONE, "比较栈顶两个元素>= 结果入栈")         \
+    X(INST_LE, "le", OPERAND_NONE, "比较栈顶两个元素<= 结果入栈")         \
     X(INST_HALT, "halt", OPERAND_NONE, "停机")                            \
     X(INST_PRINT_DEBUG, "print_debug", OPERAND_NONE, "栈顶元素出栈 打印") \
     X(INST_DUP, "dup", OPERAND_STACK_OFFSET, "栈元素复制 指定栈顶偏移")   \
