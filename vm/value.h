@@ -1,3 +1,5 @@
+/// NaN Boxing编码
+
 #pragma once
 
 #include <stdbool.h>
@@ -10,7 +12,7 @@
 /// - 其他类型: 高16位为标签 低48位为负载
 typedef uint64_t Value;
 
-#define VALUE_TAG_SHIFT    48
+#define VALUE_TAG_SHIFT 48
 #define VALUE_PAYLOAD_MASK 0x0000FFFFFFFFFFFFULL
 
 #define INT48_MIN (-(1LL << 47))
@@ -18,10 +20,10 @@ typedef uint64_t Value;
 
 // tag用的IEEE 754的nan定义 如果有个数高位符合tag 它一定是nan
 typedef enum VTag {
-    VTAG_INT  = 0xFFF9,
+    VTAG_INT = 0xFFF9,
     VTAG_BOOL = 0xFFFA,
     VTAG_NULL = 0xFFFB,
-    VTAG_PTR  = 0xFFFC,
+    VTAG_PTR = 0xFFFC,
 } VTag;
 
 /// 高16位>=0xFFF9 判为带标签值 否则是double
@@ -60,7 +62,6 @@ static inline bool v_is_ptr(Value v) {
 static inline Value v_make_tagged(VTag tag, uint64_t payload) {
     return ((uint64_t)tag << VALUE_TAG_SHIFT) | (payload & VALUE_PAYLOAD_MASK);
 }
-
 
 /// @brief double直接以IEEE 754位模式存储
 static inline Value v_double(double d) {

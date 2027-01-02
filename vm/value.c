@@ -4,8 +4,10 @@
 
 void value_print(FILE* stream, Value v) {
     if (v_is_double(v)) {
+        // NaN会进这个分支
         // 缓存需要格式化的字符串
         char buf[64];
+        // %g按照数值大小自动选择定点或者科学计数法 去掉数随0 对NaN和Inf的输出是nan和inf
         snprintf(buf, sizeof(buf), "%.17g", v_as_double(v));
         int needs_decimal = 1;
         for (const char* p = buf; *p != '\0'; ++p) {
@@ -51,7 +53,7 @@ int value_is_number(Value v) {
 int value_truthy(Value v) {
     if (v_is_double(v)) {
         double d = v_as_double(v);
-        return d != 0.0 && d == d; // NaN 为假
+        return d != 0.0 && d == d;  // NaN 为假
     }
     if (v_is_int(v)) {
         return v_as_int(v) != 0;
