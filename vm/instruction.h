@@ -6,22 +6,23 @@
 // 列表宏
 // X表示宏 对每条指令做什么
 // 指令代码(从0开始) 指令序列化(实际不分大小写) 指令需不需要操作数
-#define INST_TYPES(X)                       \
-    X(INST_NOP, "nop", 0)                   \
-    X(INST_PUSH, "push", 1)                 \
-    X(INST_PLUS, "plus", 0)                 \
-    X(INST_MINUS, "minus", 0)               \
-    X(INST_MULT, "mult", 0)                 \
-    X(INST_DIV, "div", 0)                   \
-    X(INST_JMP, "jmp", 1)                   \
-    X(INST_JMP_IF, "jmp_if", 1)             \
-    X(INST_EQ, "eq", 0)                     \
-    X(INST_HALT, "halt", 0)                 \
-    X(INST_PRINT_DEBUG, "print_debug", 0)   \
+#define INST_TYPES(X)                     \
+    X(INST_NOP, "nop", 0)                 \
+    X(INST_PUSH, "push", 1)               \
+    X(INST_PLUS, "plus", 0)               \
+    X(INST_MINUS, "minus", 0)             \
+    X(INST_MULT, "mult", 0)               \
+    X(INST_DIV, "div", 0)                 \
+    X(INST_JMP, "jmp", 1)                 \
+    X(INST_JMP_IF, "jmp_if", 1)           \
+    X(INST_EQ, "eq", 0)                   \
+    X(INST_HALT, "halt", 0)               \
+    X(INST_PRINT_DEBUG, "print_debug", 0) \
     X(INST_DUP, "dup", 1)
 
 // 指令枚举
 typedef enum {
+
 #define X(id, name, has_operand) id,
     INST_TYPES(X)
 #undef X
@@ -32,7 +33,7 @@ typedef enum {
 typedef struct Inst {
     Inst_Type type;
     // PUSH指令 Value的位模式
-    // JMP/JMP_IF指令 标签或目标地址 不装箱 
+    // JMP/JMP_IF指令 标签或目标地址 不装箱
     // DUP指令 标签或者偏移距离 不装箱
     Value operand;
 } Inst;
