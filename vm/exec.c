@@ -83,8 +83,7 @@ static Err exec_INST_MULT(VM* vm, Inst inst) {
     if (v_is_int(a) && v_is_int(b)) {
         int64_t ia = v_as_int(a);
         int64_t ib = v_as_int(b);
-        if (ia >= -INT64_MUL_SAFE && ia <= INT64_MUL_SAFE &&
-            ib >= -INT64_MUL_SAFE && ib <= INT64_MUL_SAFE) {
+        if (ia >= -INT64_MUL_SAFE && ia <= INT64_MUL_SAFE && ib >= -INT64_MUL_SAFE && ib <= INT64_MUL_SAFE) {
             result = v_int_or_double(ia * ib);
         } else {
             result = v_double((double)ia * (double)ib);
@@ -123,7 +122,7 @@ static Err exec_INST_DIV(VM* vm, Inst inst) {
         if (!value_to_number(a, &da) || !value_to_number(b, &db)) {
             return ERR_TYPE_ERROR;
         }
-        // 浮点除零遵循 IEEE 754：得到 inf 或 NaN
+        // 浮点除零遵循IEEE 754得到inf或NaN
         result = v_double(da / db);
     }
     vm->stack[vm->stack_size - 2] = result;
@@ -225,6 +224,7 @@ static Err exec_INST_DUP(VM* vm, Inst inst) {
     return ERR_OK;
 }
 
+/// @brief 执行指令寄存器指向的程序指令
 Err vm_execute_inst(VM* vm) {
     if (vm->ip >= vm->program_size) {
         return ERR_ILLEGAL_INST_ACCESS;
@@ -234,11 +234,13 @@ Err vm_execute_inst(VM* vm) {
         return ERR_ILLEGAL_INST;
     }
     switch (inst.type) {
-#define X(id, name, has_operand) case id: return exec_##id(vm, inst);
+#define X(id, name, has_operand) \
+    case id:                     \
+        return exec_##id(vm, inst);
         INST_TYPES(X)
 #undef X
-    case INST_COUNT:
-        return ERR_ILLEGAL_INST;
+        case INST_COUNT:
+            return ERR_ILLEGAL_INST;
     }
     return ERR_ILLEGAL_INST;
 }
