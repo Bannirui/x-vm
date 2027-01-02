@@ -219,19 +219,16 @@ static Err exec_INST_PRINT_DEBUG(VM* vm, Inst inst) {
 /// 现在栈顶是在f 指定复制距离=1 就是把e复制
 /// [a b c d e f e]
 static Err exec_INST_DUP(VM* vm, Inst inst) {
-    if (vm->stack_size >= VM_STACK_CAPACITY) {
-        return ERR_STACK_OVERFLOW;
-    }
-    // dup指令操作数是裸数
+    // dup指令操作数是裸数 距离栈顶多远
     uint64_t offset = inst.operand;
-    // 防止溢出
     if (offset >= vm->stack_size) {
         return ERR_STACK_UNDERFLOW;
     }
-    // 要复制的栈元素位置
-    uint64_t src_offset = vm->stack_size - 1 - offset;
+    if (vm->stack_size >= VM_STACK_CAPACITY) {
+        return ERR_STACK_OVERFLOW;
+    }
     // 元素复制到栈顶
-    vm->stack[vm->stack_size] = vm->stack[src_offset];
+    vm->stack[vm->stack_size] = vm->stack[vm->stack_size - 1 - offset];
     vm->stack_size++;
 
     vm->ip++;
@@ -262,8 +259,8 @@ Err vm_execute_inst(VM* vm) {
         return ERR_ILLEGAL_INST;
     }
     switch (inst.type) {
-#define X(id, name, has_operand) \
-    case id:                     \
+#define X(id, name, operand_kind) \
+    case id:                      \
         return exec_##id(vm, inst);
         INST_TYPES(X)
 #undef X

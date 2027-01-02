@@ -42,15 +42,20 @@ int main(int argc, char** argv) {
     for (size_t i = 0; i < (size_t)vm.program_size; ++i) {
         const char* name = inst_type_as_cstr(vm.program[i].type);
         printf("%s", name);
-        if (inst_type_has_operand(vm.program[i].type)) {
-            if (vm.program[i].type == INST_PUSH) {
-                // put后面跟的是Value编码
-                putchar(' ');
-                value_print(stdout, vm.program[i].operand);
-            } else {
-                // 其他指令后面跟的操作数是裸数
-                printf(" %lld", (long long)(int64_t)vm.program[i].operand);
-            }
+        switch (inst_type_operand_kind(vm.program[i].type)) {
+        case OPERAND_NONE:
+        case OPERAND_COUNT:
+            break;
+        case OPERAND_VALUE:
+            // push后面跟的是Value编码
+            putchar(' ');
+            value_print(stdout, vm.program[i].operand);
+            break;
+        case OPERAND_JUMP_TARGET:
+        case OPERAND_STACK_OFFSET:
+            // 其他指令后面跟的操作数是裸数
+            printf(" %lld", (long long)(int64_t)vm.program[i].operand);
+            break;
         }
         putchar('\n');
     }

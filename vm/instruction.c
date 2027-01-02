@@ -1,5 +1,7 @@
 #include "instruction.h"
 
+#include "ds/string_view.h"
+
 #include <stddef.h>
 
 typedef struct {
@@ -7,12 +9,13 @@ typedef struct {
     const char* name;
     // 指令的字符串长度
     size_t name_count;
-    // 指令是否需要操作数
-    int has_operand;
+    // 指令操作数的语义类型
+    Operand_Kind operand_kind;
 } Inst_Info;
 
+// 直接用数组脚标(枚举值)检索
 static const Inst_Info inst_infos[INST_COUNT] = {
-#define X(id, name, has_operand) [id] = {name, sizeof(name) - 1, has_operand},
+#define X(id, name, operand_kind) [id] = {name, sizeof(name) - 1, operand_kind},
     INST_TYPES(X)
 #undef X
 };
@@ -27,11 +30,11 @@ const char* inst_type_as_cstr(Inst_Type type) {
     return inst_infos[type].name;
 }
 
-int inst_type_has_operand(Inst_Type type) {
-    if ((unsigned)type >= INST_COUNT) {
-        return 0;
+Operand_Kind inst_type_operand_kind(Inst_Type type) {
+    if ((unsigned)type >= INST_COUNT || inst_infos[type].name == NULL) {
+        return OPERAND_COUNT;
     }
-    return inst_infos[type].has_operand;
+    return inst_infos[type].operand_kind;
 }
 
 Inst_Type inst_type_from_sv_ignore_case(String_View name) {

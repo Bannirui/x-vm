@@ -33,4 +33,5 @@ Err asm_translate(String_View source, Inst* program, size_t program_capacity, si
 /// @param program_size 输出 翻译出的指令条数
 /// @param err 输出 错误信息 可为NULL
 /// @return ERR_OK-成功 否则返回错误码
-Err asm_translate_file(const char* file_path, Inst* program, size_t program_capacity, size_t* program_size, Asm_Error* err);
+Err asm_translate_file(const char* file_path, Inst* program, size_t program_capacity, size_t* program_size,
+                       Asm_Error* err);

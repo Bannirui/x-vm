@@ -1,8 +1,8 @@
 #include "assembler.h"
 
-#include "instruction.h"
 #include "ds/string_map.h"
 #include "ds/string_view.h"
+#include "instruction.h"
 
 #include <ctype.h>
 #include <errno.h>
@@ -111,7 +111,8 @@ static int split_label(String_View line, String_View* label, String_View* rest) 
 /// @param out 输出 虚拟机指令
 /// @param err 输出 错误信息
 /// @return ERR_OK-成功 否则返回错误码
-static Err translate_line(String_View inst_line, const Label_Table* label_table, size_t inst_total, size_t line_no, Inst* out, Asm_Error* err) {
+static Err translate_line(String_View inst_line, const Label_Table* label_table, size_t inst_total, size_t line_no,
+                          Inst* out, Asm_Error* err) {
     inst_line = sv_trim_left(inst_line);
     // 指令名
     String_View inst_name = chop_whitespace(&inst_line);
@@ -123,18 +124,24 @@ static Err translate_line(String_View inst_line, const Label_Table* label_table,
     }
 
     Inst ret = {.type = type, .operand = 0};
-    if (inst_type_has_operand(type)) {
-        // 指令类型需要操作数 继续解析asm源码的操作数 操作数可能是标签
-        String_View operand_sv = sv_trim(inst_line);
-        if (operand_sv.count == 0) {
-            asm_set_error(err, line_no, "instruction `%s` requires an operand", inst_type_as_cstr(type));
-            return ERR_INVALID_PROGRAM;
-        }
-        // 哈希表中拿到label名在数组中的脚标位置
-        size_t label_idx = 0;
-        int has_label = string_map_get(&label_table->index, operand_sv, &label_idx);
-        int is_jump = type == INST_JMP || type == INST_JMP_IF;
-        if (is_jump) {
+    // 操作数类型
+    Operand_Kind kind = inst_type_operand_kind(type);
+    // 指令类型需要操作数 继续解析asm源码的操作数
+    String_View operand_sv = sv_trim(inst_line);
+    if (kind != OPERAND_NONE && operand_sv.count == 0) {
+        asm_set_error(err, line_no, "instruction `%s` requires an operand", inst_type_as_cstr(type));
+        return ERR_INVALID_PROGRAM;
+    }
+    // 哈希表中拿到label名在数组中的脚标位置
+    size_t label_idx = 0;
+    int has_label = 0;
+    if (kind == OPERAND_VALUE || kind == OPERAND_JUMP_TARGET) {
+        has_label = string_map_get(&label_table->index, operand_sv, &label_idx);
+    }
+    switch (kind) {
+        case OPERAND_NONE:
+            break;
+        case OPERAND_JUMP_TARGET: {
             // 跳转操作数是裸地址 不装箱
             if (has_label) {
                 // jmp跳的标签
@@ -152,11 +159,13 @@ static Err translate_line(String_View inst_line, const Label_Table* label_table,
                     return ERR_INVALID_PROGRAM;
                 }
                 if (addr < 0) {
-                    asm_set_error(err, line_no, "jump target must be non-negative `%.*s`", (int)operand_sv.count, operand_sv.data);
+                    asm_set_error(err, line_no, "jump target must be non-negative `%.*s`", (int)operand_sv.count,
+                                  operand_sv.data);
                     return ERR_INVALID_PROGRAM;
                 }
                 if ((uint64_t)addr >= (uint64_t)inst_total) {
-                    asm_set_error(err, line_no, "jump target out of range `%.*s`", (int)operand_sv.count, operand_sv.data);
+                    asm_set_error(err, line_no, "jump target out of range `%.*s`", (int)operand_sv.count,
+                                  operand_sv.data);
                     return ERR_INVALID_PROGRAM;
                 }
                 ret.operand = (Value)(uint64_t)addr;
@@ -164,7 +173,9 @@ static Err translate_line(String_View inst_line, const Label_Table* label_table,
                 asm_set_error(err, line_no, "undefined label `%.*s`", (int)operand_sv.count, operand_sv.data);
                 return ERR_INVALID_PROGRAM;
             }
-        } else if (type == INST_PUSH) {
+            break;
+        }
+        case OPERAND_VALUE: {
             // PUSH操作数是NaN-boxing的Value位模式
             double d;
             if (sv_eq_ignore_case(operand_sv, cstr_as_string_view("true"))) {
@@ -184,7 +195,8 @@ static Err translate_line(String_View inst_line, const Label_Table* label_table,
                     return ERR_INVALID_PROGRAM;
                 }
                 if (iv < INT48_MIN || iv > INT48_MAX) {
-                    asm_set_error(err, line_no, "integer out of 48-bit range `%.*s`", (int)operand_sv.count, operand_sv.data);
+                    asm_set_error(err, line_no, "integer out of 48-bit range `%.*s`", (int)operand_sv.count,
+                                  operand_sv.data);
                     return ERR_INVALID_PROGRAM;
                 }
                 ret.operand = v_int(iv);
@@ -202,26 +214,31 @@ static Err translate_line(String_View inst_line, const Label_Table* label_table,
                 asm_set_error(err, line_no, "undefined label `%.*s`", (int)operand_sv.count, operand_sv.data);
                 return ERR_INVALID_PROGRAM;
             }
-        } else {
-            // DUP等指令的操作数是裸整数或标签地址
-            if (sv_is_integer(operand_sv)) {
-                int64_t iv;
-                if (!sv_to_int64_checked(operand_sv, &iv)) {
-                    asm_set_error(err, line_no, "integer out of range `%.*s`", (int)operand_sv.count, operand_sv.data);
-                    return ERR_INVALID_PROGRAM;
-                }
-                if (iv < 0) {
-                    asm_set_error(err, line_no, "operand must be non-negative `%.*s`", (int)operand_sv.count, operand_sv.data);
-                    return ERR_INVALID_PROGRAM;
-                }
-                ret.operand = (Value)(uint64_t)iv;
-            } else if (has_label) {
-                ret.operand = (Value)label_table->labels[label_idx].addr;
-            } else {
-                asm_set_error(err, line_no, "undefined label `%.*s`", (int)operand_sv.count, operand_sv.data);
+            break;
+        }
+        case OPERAND_STACK_OFFSET: {
+            // DUP操作数是距离栈顶的栈元素个数 只接受非负整数 不接受标签
+            if (!sv_is_integer(operand_sv)) {
+                asm_set_error(err, line_no, "instruction `%s` expects a non-negative integer stack offset `%.*s`",
+                              inst_type_as_cstr(type), (int)operand_sv.count, operand_sv.data);
                 return ERR_INVALID_PROGRAM;
             }
+            int64_t iv;
+            if (!sv_to_int64_checked(operand_sv, &iv)) {
+                asm_set_error(err, line_no, "integer out of range `%.*s`", (int)operand_sv.count, operand_sv.data);
+                return ERR_INVALID_PROGRAM;
+            }
+            if (iv < 0) {
+                asm_set_error(err, line_no, "operand must be non-negative `%.*s`", (int)operand_sv.count,
+                              operand_sv.data);
+                return ERR_INVALID_PROGRAM;
+            }
+            ret.operand = (Value)(uint64_t)iv;
+            break;
         }
+        case OPERAND_COUNT:
+            asm_set_error(err, line_no, "invalid operand kind for instruction `%s`", inst_type_as_cstr(type));
+            return ERR_INVALID_PROGRAM;
     }
     *out = ret;
     return ERR_OK;
@@ -336,7 +353,8 @@ cleanup:
     return result;
 }
 
-Err asm_translate_file(const char* file_path, Inst* program, size_t program_capacity, size_t* program_size, Asm_Error* err) {
+Err asm_translate_file(const char* file_path, Inst* program, size_t program_capacity, size_t* program_size,
+                       Asm_Error* err) {
     asm_clear_error(err);
     if (file_path == NULL) {
         asm_set_error(err, 0, "file path must not be NULL");
