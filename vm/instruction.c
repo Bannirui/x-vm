@@ -3,13 +3,16 @@
 #include <stddef.h>
 
 typedef struct {
+    // 指令名称 push plus
     const char* name;
+    // 指令的字符串长度
     size_t name_count;
+    // 指令是否需要操作数
     int has_operand;
 } Inst_Info;
 
 static const Inst_Info inst_infos[INST_COUNT] = {
-#define X(id, name, has_operand) [id] = { name, sizeof(name) - 1, has_operand },
+#define X(id, name, has_operand) [id] = {name, sizeof(name) - 1, has_operand},
     INST_TYPES(X)
 #undef X
 };
@@ -17,10 +20,9 @@ static const Inst_Info inst_infos[INST_COUNT] = {
 _Static_assert(sizeof(inst_infos) / sizeof(inst_infos[0]) == INST_COUNT,
                "instruction info table must cover every instruction");
 
-// 指令序列化
 const char* inst_type_as_cstr(Inst_Type type) {
     if ((unsigned)type >= INST_COUNT || inst_infos[type].name == NULL) {
-        return "UNKNOWN";
+        return "unknown";
     }
     return inst_infos[type].name;
 }

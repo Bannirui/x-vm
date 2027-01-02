@@ -31,16 +31,22 @@ typedef enum {
 } Inst_Type;
 
 typedef struct Inst {
+    // 指令类型
     Inst_Type type;
+    // 指令的操作数 不同的指令类型 编码方式不一样 裸数或者NaN Boxing
     // PUSH指令 Value的位模式
     // JMP/JMP_IF指令 标签或目标地址 不装箱
     // DUP指令 标签或者偏移距离 不装箱
     Value operand;
 } Inst;
 
+/// @return 指令的名称 push plus
 const char* inst_type_as_cstr(Inst_Type type);
+
+/// @brief 指令需不需要操作数
+/// @return 0-标识不需要操作数 1-标识需要操作数
 int inst_type_has_operand(Inst_Type type);
 
-/// @brief 按名称忽略大小写查找指令类型
-/// @return 找到返回对应类型 未找到返回 INST_COUNT
+/// @brief 按名称查找指令类型 忽略大小写
+/// @return 找到返回对应类型 未找到返回INST_COUNT
 Inst_Type inst_type_from_sv_ignore_case(String_View name);
