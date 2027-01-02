@@ -18,7 +18,8 @@
     X(INST_EQ, "eq", 0)                   \
     X(INST_HALT, "halt", 0)               \
     X(INST_PRINT_DEBUG, "print_debug", 0) \
-    X(INST_DUP, "dup", 1)
+    X(INST_DUP, "dup", 1)                 \
+    X(INST_SWAP, "swap", 0)
 
 // 指令枚举
 typedef enum {

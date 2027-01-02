@@ -19,6 +19,7 @@ static Err exec_INST_PUSH(VM* vm, Inst inst) {
         return ERR_STACK_OVERFLOW;
     }
     vm->stack[vm->stack_size++] = inst.operand;
+
     vm->ip++;
     return ERR_OK;
 }
@@ -42,7 +43,8 @@ static Err exec_INST_PLUS(VM* vm, Inst inst) {
         result = v_double(da + db);
     }
     vm->stack[vm->stack_size - 2] = result;
-    vm->stack_size -= 1;
+    vm->stack_size--;
+
     vm->ip++;
     return ERR_OK;
 }
@@ -66,7 +68,8 @@ static Err exec_INST_MINUS(VM* vm, Inst inst) {
         result = v_double(da - db);
     }
     vm->stack[vm->stack_size - 2] = result;
-    vm->stack_size -= 1;
+    vm->stack_size--;
+
     vm->ip++;
     return ERR_OK;
 }
@@ -96,7 +99,8 @@ static Err exec_INST_MULT(VM* vm, Inst inst) {
         result = v_double(da * db);
     }
     vm->stack[vm->stack_size - 2] = result;
-    vm->stack_size -= 1;
+    vm->stack_size--;
+
     vm->ip++;
     return ERR_OK;
 }
@@ -126,7 +130,8 @@ static Err exec_INST_DIV(VM* vm, Inst inst) {
         result = v_double(da / db);
     }
     vm->stack[vm->stack_size - 2] = result;
-    vm->stack_size -= 1;
+    vm->stack_size--;
+
     vm->ip++;
     return ERR_OK;
 }
@@ -136,6 +141,7 @@ static Err exec_INST_JMP(VM* vm, Inst inst) {
     if (inst.operand >= vm->program_size) {
         return ERR_ILLEGAL_INST_ACCESS;
     }
+
     vm->ip = inst.operand;
     return ERR_OK;
 }
@@ -156,7 +162,7 @@ static Err exec_INST_JMP_IF(VM* vm, Inst inst) {
         vm->ip = inst.operand;
     } else {
         // 不跳转 顺序执行
-        vm->ip += 1;
+        vm->ip++;
     }
     return ERR_OK;
 }
@@ -179,7 +185,8 @@ static Err exec_INST_EQ(VM* vm, Inst inst) {
         eq = (a == b);
     }
     vm->stack[vm->stack_size - 2] = v_bool(eq);
-    vm->stack_size -= 1;
+    vm->stack_size--;
+
     vm->ip++;
     return ERR_OK;
 }
@@ -191,6 +198,7 @@ static Err exec_INST_HALT(VM* vm, Inst inst) {
     return ERR_OK;
 }
 
+/// @brief 消费栈顶 观察栈 会将栈顶元素pop出来观察
 static Err exec_INST_PRINT_DEBUG(VM* vm, Inst inst) {
     (void)inst;
     if (vm->stack_size < 1) {
@@ -199,8 +207,9 @@ static Err exec_INST_PRINT_DEBUG(VM* vm, Inst inst) {
     Value v = vm->stack[vm->stack_size - 1];
     value_print(stdout, v);
     putchar('\n');
-    vm->stack_size -= 1;
-    vm->ip += 1;
+    vm->stack_size--;
+
+    vm->ip++;
     return ERR_OK;
 }
 
@@ -220,6 +229,21 @@ static Err exec_INST_DUP(VM* vm, Inst inst) {
     // 元素复制到栈顶
     vm->stack[vm->stack_size] = vm->stack[vm->stack_size - 1 - offset];
     vm->stack_size++;
+
+    vm->ip++;
+    return ERR_OK;
+}
+
+/// @brief 交换操作数栈顶两个元素
+static Err exec_INST_SWAP(VM* vm, Inst inst) {
+    (void)inst;
+    if (vm->stack_size < 2) {
+        return ERR_STACK_UNDERFLOW;
+    }
+    Value tmp = vm->stack[vm->stack_size - 1];
+    vm->stack[vm->stack_size - 1] = vm->stack[vm->stack_size - 2];
+    vm->stack[vm->stack_size - 2] = tmp;
+
     vm->ip++;
     return ERR_OK;
 }
