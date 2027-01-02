@@ -10,13 +10,6 @@ void print_usage(FILE* stream, const char* program_name) {
     fprintf(stream, "Usage: %s <input.vm>\n", program_name);
 }
 
-/// 字符串打印小写
-static void print_lower(const char* s) {
-    for (; *s; ++s) {
-        putchar(tolower((unsigned char)*s));
-    }
-}
-
 VM vm;
 
 int main(int argc, char** argv) {
@@ -48,12 +41,14 @@ int main(int argc, char** argv) {
     }
     for (size_t i = 0; i < (size_t)vm.program_size; ++i) {
         const char* name = inst_type_as_cstr(vm.program[i].type);
-        print_lower(name);
+        printf("%s", name);
         if (inst_type_has_operand(vm.program[i].type)) {
             if (vm.program[i].type == INST_PUSH) {
+                // put后面跟的是Value编码
                 putchar(' ');
                 value_print(stdout, vm.program[i].operand);
             } else {
+                // 其他指令后面跟的操作数是裸数
                 printf(" %lld", (long long)(int64_t)vm.program[i].operand);
             }
         }
